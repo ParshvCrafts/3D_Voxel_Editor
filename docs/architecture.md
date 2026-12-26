@@ -35,9 +35,10 @@ Hands always build on the z = 0 layer. That keeps the cursor, the preview and th
 Every gesture goes from idle, to charging while the ring fills, to active, and back to idle. Two-hand gestures are
 checked before one-hand gestures. The full order is in [gestures.md](gestures.md).
 
-After an event the recognizer pauses for 0.3 s (`ACTION_COOLDOWN`), and nothing can change state in that time. A
-long gesture must therefore return no event until it ends. Delete depends on this: it collects blocks in a set,
-reading the engine directly, and returns a single event when the pinch is released.
+After a finished action the recognizer pauses for 0.3 s (`ACTION_COOLDOWN`), and nothing can change state in that
+time. Build, grab and rotate send an event on every frame while they are held; those don't start the pause
+(`_is_continuous`), so the hand is read on every frame. Build also fills every cell between two frames. Delete
+collects blocks in a set and returns a single event when the pinch is released.
 
 ## Voxel engine
 

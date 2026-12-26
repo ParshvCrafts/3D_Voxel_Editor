@@ -131,6 +131,19 @@ class VoxelEngine:
         """Snap world coordinates to the nearest grid position."""
         return snap_to_grid_3d(world_pos, self.grid_size)
 
+    @staticmethod
+    def cells_between(start: Tuple[int, int, int], end: Tuple[int, int, int]) -> List[Tuple[int, int, int]]:
+        """Grid cells on the straight line from start to end, both included."""
+        steps = max(abs(b - a) for a, b in zip(start, end)) or 1
+        return [tuple(round(a + (b - a) * i / steps) for a, b in zip(start, end)) for i in range(steps + 1)]
+
+    def place_voxels(self, positions: List[Tuple[float, float, float]]) -> int:
+        """Place several voxels as one undo step. Returns how many were placed."""
+        placed = [self.world_to_grid(pos) for pos in positions if self.place_voxel(pos, record_history=False)]
+        if placed:
+            self._push_undo(HistoryAction(action_type="place", new_voxels_data=self._snapshot_voxels(placed)))
+        return len(placed)
+
     def place_voxel(self, world_pos: Tuple[float, float, float],
                    color: Optional[Tuple[float, float, float]] = None,
                    record_history: bool = True) -> bool:

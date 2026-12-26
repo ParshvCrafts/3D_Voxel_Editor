@@ -53,6 +53,20 @@ class VoxelEngineTests(unittest.TestCase):
         self.assertTrue(engine.redo())
         self.assertEqual(sorted(engine.voxels.keys()), [(1, 0, 0), (2, 0, 0)])
 
+    def test_a_line_is_one_undo_step(self):
+        engine = VoxelEngine()
+        engine.place_voxel((1.0, 0.0, 0.0))
+
+        self.assertEqual(engine.place_voxels([(0.0, 0.0, 0.0), (1.0, 0.0, 0.0), (2.0, 0.0, 0.0)]), 2)
+        self.assertTrue(engine.undo())
+        self.assertEqual(sorted(engine.voxels), [(1, 0, 0)])
+        self.assertTrue(engine.redo())
+        self.assertEqual(sorted(engine.voxels), [(0, 0, 0), (1, 0, 0), (2, 0, 0)])
+
+        steps = len(engine.undo_stack)
+        self.assertEqual(engine.place_voxels([(0.0, 0.0, 0.0)]), 0)
+        self.assertEqual(len(engine.undo_stack), steps)
+
     def test_save_and_load_scene_round_trip(self):
         engine = VoxelEngine()
         engine.set_color((0.1, 0.2, 0.3))

@@ -155,6 +155,7 @@ class GestureConfig:
 
     # Debounce settings
     DEBOUNCE_TIME: float = 0.1  # Minimum time before same gesture can trigger again
+    RELEASE_TIME: float = 0.1  # A held gesture ends once its pose is gone this long; tracking flickers are shorter
     EDGE_TRIGGER_RESET_TIME: float = 0.2  # Time pinch must be released before re-triggering
 
     # Two-hand rotation

@@ -107,7 +107,7 @@ python -m unittest discover -s tests
 Developed on Windows 11 with Python 3.11.9 and an OpenGL 3.3 core context. Not tested on macOS or Linux.
 
 - **Shown working in the demo video and recordings:** building, erasing, moving, two-hand rotation, resetting, colors, disco, scatter and rebuild, webcam background, save and load.
-- **Covered by unit tests** ([tests/](tests/)): clear and reset history, grab snapping with undo and redo, save and load, disco color restore, rejection of malformed scene files, and a check that moving bright blocks leave no glow trail.
+- **Covered by unit tests** ([tests/](tests/)): gestures (fast lines without gaps, building with the other hand in view, spin speed, grabbing, short tracking flickers), a line as one undo step, clear and reset history, grab snapping with undo and redo, save and load, disco color restore, rejection of malformed scene files, and a check that moving bright blocks leave no glow trail.
 - **Also tested by hand:** OBJ export, undo and redo.
 - **Less tested:** symmetry mode.
 
@@ -123,7 +123,7 @@ ui_renderer.py      webcam panel, HUD, cursors, particles
 utils.py            velocity tracking, ray casting, math helpers
 config.py           every tunable value (timers, thresholds, colors, camera)
 shaders/            GLSL for voxels, grid, bloom, HUD, particles
-tests/              voxel engine + bloom regression tests
+tests/              gesture, voxel engine and bloom tests
 docs/               gesture reference, architecture notes, README images
 ```
 

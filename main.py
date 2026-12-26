@@ -246,7 +246,9 @@ class VoxelEditorApp:
                     GestureState.DELETING, GestureState.TWO_HAND_DELETING,
                     GestureState.RECOMBINING, GestureState.FULL_RESETTING):
             loading_pos = self.cursor_world_pos
-            if state in (GestureState.DELETING, GestureState.TWO_HAND_DELETING):
+            if state == GestureState.PLACING:
+                loading_pos = self.hand_tracker.get_left_hand().index_tip_world
+            elif state in (GestureState.DELETING, GestureState.TWO_HAND_DELETING):
                 left_hand = self.hand_tracker.get_left_hand()
                 if left_hand:
                     loading_pos = left_hand.index_tip_world
@@ -385,30 +387,19 @@ class VoxelEditorApp:
             extra = event.extra_data
             if extra.get('commit', False):
                 # Commit all sketch voxels to permanent
-                sketch_positions = extra.get('sketch_positions', [])
-                placed_count = 0
-                for pos in sketch_positions:
-                    if self.voxel_engine.place_voxel(pos, record_history=False):
-                        placed_count += 1
-                        # Place symmetry mirror if enabled
-                        if self.symmetry_enabled:
-                            mirror_pos = self.ui_renderer.get_symmetry_position(pos)
-                            self.voxel_engine.place_voxel(mirror_pos, record_history=False)
+                positions = list(extra['sketch_positions'])
+                if self.symmetry_enabled:
+                    positions += [self.ui_renderer.get_symmetry_position(pos) for pos in positions]
+                placed_count = self.voxel_engine.place_voxels(positions)
                 if placed_count > 0:
                     print(f"Committed {placed_count} voxels")
                 # Clear sketch visualization
                 self.ui_renderer.clear_sketch_voxels()
             else:
-                # Add voxel to sketch (preview) at current position
-                snapped_pos = self.voxel_engine.snap_to_grid(event.position)
-                grid_key = self.voxel_engine.world_to_grid(snapped_pos)
-                
-                # Add to gesture recognizer's sketch tracking
-                self.gesture_recognizer.sketch_keys.add(snapped_pos)
-                
-                # Show sketch voxel visualization
-                self.ui_renderer.add_sketch_voxel(snapped_pos, self.voxel_engine.current_color)
-                
+                # Preview the line so far (cells already shown are skipped)
+                for pos in extra['sketch_positions']:
+                    self.ui_renderer.add_sketch_voxel(pos, self.voxel_engine.current_color)
+
                 # Show axis lock indicator if active
                 axis = extra.get('active_axis')
                 if axis:
@@ -806,6 +797,9 @@ class VoxelEditorApp:
         """Update 3D cursor position from hand tracking."""
         # Update right hand cursor (primary)
         right_hand = self.hand_tracker.get_right_hand()
+        if self.gesture_recognizer.state == GestureState.PLACING:
+            # While building, the cursor and preview belong to the pinching hand
+            right_hand = self.hand_tracker.get_left_hand() or right_hand
         hand_detected = False
         
         if right_hand:
@@ -924,7 +918,8 @@ class VoxelEditorApp:
         if state == GestureState.FULL_RESETTING and right_hand:
             target_hand = right_hand
             target_landmark_id = 4
-        elif state in (GestureState.DELETING, GestureState.TWO_HAND_DELETING) and left_hand:
+        elif state in (GestureState.PLACING, GestureState.DELETING, GestureState.TWO_HAND_DELETING,
+                       GestureState.SCATTER_CHARGING, GestureState.RESTORE_CHARGING) and left_hand:
             target_hand = left_hand
 
         if not target_hand:

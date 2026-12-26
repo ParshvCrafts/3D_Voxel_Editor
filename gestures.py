@@ -159,7 +159,8 @@ class GestureRecognizer:
         self.build_start_pos = None        # Grid position where build started
         self.active_axis = None            # Locked axis ('x', 'y', or None)
         self.sketch_keys: set = set()      # Set of grid positions in current sketch
-        self.last_grid_pos = None          # Last grid position to avoid duplicates
+        self.last_grid_pos = None          # Last cell added, so skipped cells can be filled in
+        self.build_path: list = []         # Positions seen before the axis is locked
 
         # Color toggle and disco mode
         # Victory sign: index + middle extended, ring + pinky curled
@@ -174,6 +175,8 @@ class GestureRecognizer:
         self.right_hand_was_visible = False    # Track if right hand was visible last frame
         self.last_color_toggle_time = 0.0      # Cooldown for color toggle
         self.last_disco_toggle_time = 0.0      # Cooldown for disco start/freeze/restore
+
+        self.let_go_since: Optional[float] = None  # When the pose of an active gesture was last lost
 
         # Edge-triggering state
         # These track the PREVIOUS frame's state to detect rising/falling edges
@@ -385,7 +388,7 @@ class GestureRecognizer:
             event = self._handle_idle_state(tracker, hands, primary_hand, current_time)
 
         elif self.state == GestureState.PLACING:
-            event = self._handle_placing_state(primary_hand, current_time)
+            event = self._handle_placing_state(tracker.get_left_hand(), current_time)
 
         elif self.state == GestureState.DELETING:
             event = self._handle_deleting_state(tracker, primary_hand, current_time)
@@ -440,8 +443,56 @@ class GestureRecognizer:
         #     if scatter_event:
         #         event = scatter_event
 
-        # Check for victory sign gestures (color toggle and disco mode)
-        # These are edge-triggered and work independently of the state machine
+        # Peace signs work next to the state machine, but must not replace a one-shot event (a finished
+        # line or an erase). Skipping the check leaves the edge flags alone, so the sign still counts later.
+        # A hand that is letting go doesn't change color either: its line has to land first.
+        if self.let_go_since is None and (event is None or self._is_continuous(event)):
+            event = self._check_peace_signs(tracker, current_time) or event
+
+        # Update edge tracking for next frame
+        self._update_edge_tracking(hands, current_time)
+
+        # A long gesture sends an event on every frame, so only finished actions start the pause.
+        if event and not self._is_continuous(event):
+            self.last_action_time = current_time
+            self.gesture_completed_this_cycle = True
+            self.debug_info["edge_triggered"] = True
+
+            # Update per-action cooldowns
+            if event.gesture_type == GestureState.PLACING:
+                self.last_place_time = current_time
+            elif event.gesture_type == GestureState.DELETING:
+                self.last_delete_time = current_time
+        else:
+            self.debug_info["edge_triggered"] = False
+
+        # Update debug progress
+        self.debug_info["progress"] = self.get_progress()
+
+        return event
+
+    def _flickered(self, holding: bool, current_time: float) -> bool:
+        """True while the pose of an active gesture is missing, but not for long enough to call it a release."""
+        if holding:
+            self.let_go_since = None
+            return False
+        if self.let_go_since is None:
+            self.let_go_since = current_time
+        if current_time - self.let_go_since < self.cfg.RELEASE_TIME:
+            return True
+        self.let_go_since = None
+        return False
+
+    @staticmethod
+    def _is_continuous(event: GestureEvent) -> bool:
+        """True for events that repeat every frame while a gesture is held (build, grab, rotate)."""
+        if event.gesture_type == GestureState.CONTINUOUS_BUILDING:
+            return not event.extra_data['commit']
+        return event.gesture_type in (GestureState.GRABBING, GestureState.ROTATING)
+
+    def _check_peace_signs(self, tracker: HandTracker3D, current_time: float) -> Optional[GestureEvent]:
+        """Color toggle and disco mode. Edge-triggered: they fire when the sign appears."""
+        event = None
         left_hand = tracker.get_left_hand()
         right_hand = tracker.get_right_hand()
         
@@ -522,25 +573,6 @@ class GestureRecognizer:
             self.right_victory_was_active = False
             self.right_palm_was_active = False
             self.right_hand_was_visible = False
-
-        # Update edge tracking for next frame
-        self._update_edge_tracking(hands, current_time)
-
-        if event:
-            self.last_action_time = current_time
-            self.gesture_completed_this_cycle = True
-            self.debug_info["edge_triggered"] = True
-
-            # Update per-action cooldowns
-            if event.gesture_type == GestureState.PLACING:
-                self.last_place_time = current_time
-            elif event.gesture_type == GestureState.DELETING:
-                self.last_delete_time = current_time
-        else:
-            self.debug_info["edge_triggered"] = False
-
-        # Update debug progress
-        self.debug_info["progress"] = self.get_progress()
 
         return event
 
@@ -690,6 +722,8 @@ class GestureRecognizer:
 
     def _handle_placing_state(self, hand: Optional[Hand3D], current_time: float) -> Optional[GestureEvent]:
         """Handle the PLACING state with continuous building.
+
+        `hand` is the pinching hand, whatever the other hand is doing.
         
         How it works:
         1. Initial hold (buildTimer < INTENT_HOLD): Show progress circle
@@ -698,8 +732,11 @@ class GestureRecognizer:
         4. Axis locking: Lock to X or Y based on initial movement direction
         5. On palm open: Commit sketch voxels to permanent
         """
+        if self.is_building and self._flickered(bool(hand and hand.is_pinching), current_time):
+            return None
+
         if not hand:
-            self._transition_to(GestureState.IDLE)
+            self._cancel_gesture()
             self._reset_build_state()
             return None
 
@@ -739,6 +776,7 @@ class GestureRecognizer:
                 self.active_axis = None
                 self.sketch_keys.clear()
                 self.last_grid_pos = None
+                self.build_path.clear()
             
             # Continuous building - add voxel at current position
             current_pos = hand.index_tip_world
@@ -755,22 +793,21 @@ class GestureRecognizer:
                     else:
                         self.active_axis = 'y'
             
-            # Apply axis lock to get target position
-            if self.build_start_pos:
-                if self.active_axis == 'x':
-                    # Only X changes, Y stays at start
-                    target_pos = (current_pos[0], self.build_start_pos[1], 0.0)
-                elif self.active_axis == 'y':
-                    # Only Y changes, X stays at start
-                    target_pos = (self.build_start_pos[0], current_pos[1], 0.0)
-                else:
-                    # No axis lock yet
-                    target_pos = (current_pos[0], current_pos[1], 0.0)
-            else:
-                target_pos = current_pos
-            
-            # Return continuous building event with current position
-            # The main app will handle adding to sketch and committing
+            # Until the direction is known only the first cell counts. Once it is, replay the small movements
+            # made so far along that axis: the line keeps its full length and sideways drift adds nothing.
+            self.build_path.append(current_pos)
+            start_x, start_y = self.build_start_pos[:2]
+            for x, y, _ in self.build_path:
+                target_pos = (x if self.active_axis == 'x' else start_x, y if self.active_axis == 'y' else start_y, 0.0)
+                # Add every cell since the last position, so a fast hand leaves no gaps
+                grid_pos = self._voxel_engine.world_to_grid(target_pos)
+                for cell in self._voxel_engine.cells_between(self.last_grid_pos or grid_pos, grid_pos):
+                    self.sketch_keys.add(self._voxel_engine.grid_to_world(cell))
+                self.last_grid_pos = grid_pos
+            if self.active_axis:
+                self.build_path.clear()
+
+            # The main app previews the sketch and commits it on release
             event = GestureEvent(
                 gesture_type=GestureState.CONTINUOUS_BUILDING,
                 position=target_pos,
@@ -791,6 +828,7 @@ class GestureRecognizer:
         self.active_axis = None
         self.sketch_keys.clear()
         self.last_grid_pos = None
+        self.build_path.clear()
 
     def _handle_deleting_state(self, tracker, hand: Optional[Hand3D], current_time: float) -> Optional[GestureEvent]:
         """Handle the DELETING state.
@@ -808,6 +846,10 @@ class GestureRecognizer:
         right_hand = tracker.get_right_hand() if tracker else hand
         left_hand = tracker.get_left_hand() if tracker else None
         
+        if getattr(self, 'delete_mode_active', False) and self._flickered(
+                bool(right_hand and right_hand.is_pinching), current_time):
+            return None
+
         if not right_hand:
             print("[DELETE-1] No right hand, cancelling")
             self._cancel_gesture()
@@ -901,6 +943,10 @@ class GestureRecognizer:
         - Hands level = no rotation
         - Smooth, controllable feel like manipulating a hologram
         """
+        palms = [h for h in (tracker.get_left_hand(), tracker.get_right_hand()) if h and sum(h.fingers_up) >= 4]
+        if self._flickered(len(palms) == 2, current_time):
+            return None
+
         if not tracker.is_two_hands_detected():
             self._transition_to(GestureState.IDLE)
             print("[GESTURE] ROTATE ended (lost hand)")
@@ -921,18 +967,16 @@ class GestureRecognizer:
             print("[GESTURE] ROTATE ended (palms closed)")
             return None
         
-        # Get hand positions (normalized 0-1 from MediaPipe)
+        # Get hand positions as fractions of the frame (landmarks are stored in pixels)
         # Use wrist position (landmark 0) for more stable tracking
-        left_x = left_hand.landmarks[0].x if left_hand.landmarks else 0.5
-        right_x = right_hand.landmarks[0].x if right_hand.landmarks else 0.5
-        left_y = left_hand.landmarks[0].y if left_hand.landmarks else 0.5
-        right_y = right_hand.landmarks[0].y if right_hand.landmarks else 0.5
+        left_x, left_y = left_hand.landmarks[0].x, left_hand.landmarks[0].y
+        right_x, right_y = right_hand.landmarks[0].x, right_hand.landmarks[0].y
         
         # Calculate rotation based on hand positions
         # dx: horizontal spread (typically 0.3 to 0.7)
         # dy: vertical offset (typically -0.2 to 0.2)
-        dx = right_x - left_x
-        dy = right_y - left_y
+        dx = (right_x - left_x) / tracker.img_width
+        dy = (right_y - left_y) / tracker.img_height
         
         # Rotation with dead zones, smoothing - smooth feel
         NEUTRAL_SPREAD = 0.4  # Neutral horizontal spread
@@ -1291,6 +1335,10 @@ class GestureRecognizer:
         Hold 500ms to activate, then drag while fist is held.
         """
         right_hand = tracker.get_right_hand()
+
+        if self.is_grabbing and self._flickered(
+                bool(right_hand and self._is_fist(right_hand.fingers_up)), current_time):
+            return None
         
         if not right_hand:
             self._cancel_gesture()
