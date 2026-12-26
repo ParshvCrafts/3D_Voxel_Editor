@@ -16,7 +16,7 @@ import math
 import time
 from dataclasses import dataclass, field
 from typing import List, Dict, Optional, Tuple
-from utils import OneEuroFilter3D, VelocityTracker, map_range, clamp
+from utils import VelocityTracker, map_range, clamp
 from config import CONFIG
 
 
@@ -63,7 +63,7 @@ class HandTracker3D:
     Features:
     - Full 3D landmark extraction
     - World coordinate mapping
-    - Smooth filtering (One Euro Filter)
+    - Exponential smoothing of fingertip and palm positions
     - Velocity tracking for gesture detection
     - Pinch detection with hysteresis
     - Two-hand gesture support
@@ -121,21 +121,6 @@ class HandTracker3D:
         self.img_width = cfg.WEBCAM_WIDTH
         self.img_height = cfg.WEBCAM_HEIGHT
 
-        # One Euro Filters for smoothing (one per hand per key point)
-        filter_cfg = CONFIG.filter
-        self.filters: Dict[str, Dict[str, OneEuroFilter3D]] = {
-            "Left": {
-                "index_tip": OneEuroFilter3D(filter_cfg.MIN_CUTOFF, filter_cfg.BETA, filter_cfg.D_CUTOFF),
-                "thumb_tip": OneEuroFilter3D(filter_cfg.MIN_CUTOFF, filter_cfg.BETA, filter_cfg.D_CUTOFF),
-                "center": OneEuroFilter3D(filter_cfg.MIN_CUTOFF, filter_cfg.BETA, filter_cfg.D_CUTOFF),
-            },
-            "Right": {
-                "index_tip": OneEuroFilter3D(filter_cfg.MIN_CUTOFF, filter_cfg.BETA, filter_cfg.D_CUTOFF),
-                "thumb_tip": OneEuroFilter3D(filter_cfg.MIN_CUTOFF, filter_cfg.BETA, filter_cfg.D_CUTOFF),
-                "center": OneEuroFilter3D(filter_cfg.MIN_CUTOFF, filter_cfg.BETA, filter_cfg.D_CUTOFF),
-            }
-        }
-
         # Velocity trackers
         velocity_frames = CONFIG.gesture.SCATTER_VELOCITY_FRAMES
         self.velocity_trackers: Dict[str, Dict[str, VelocityTracker]] = {
@@ -153,7 +138,6 @@ class HandTracker3D:
         self.pinch_state: Dict[str, bool] = {"Left": False, "Right": False}
 
         # Simple exponential smoothing storage
-        # Replaces One Euro Filter for simpler, more predictable smoothing
         self.smoothed_positions: Dict[str, Dict[str, Tuple[float, float, float]]] = {
             "Left": {},
             "Right": {}
@@ -303,7 +287,7 @@ class HandTracker3D:
         for lm in hand.landmarks.values():
             lm.world_z = 0.0  # Always 0 for 2D placement
 
-        # Get key points with filtering
+        # Get key points
         index_tip = hand.landmarks[self.INDEX_TIP]
         thumb_tip = hand.landmarks[self.THUMB_TIP]
 
@@ -623,16 +607,6 @@ class HandTracker3D:
         dy = right_wrist.y - left_wrist.y
 
         return math.atan2(dy, dx)
-
-    def reset_filters(self, hand_type: str = None):
-        """Reset smoothing filters."""
-        if hand_type:
-            for filter_obj in self.filters[hand_type].values():
-                filter_obj.reset()
-        else:
-            for hand_filters in self.filters.values():
-                for filter_obj in hand_filters.values():
-                    filter_obj.reset()
 
     def release(self):
         """Release MediaPipe resources."""

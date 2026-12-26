@@ -119,14 +119,6 @@ class HandTrackingConfig:
 
 
 @dataclass
-class OneEuroFilterConfig:
-    """One Euro Filter parameters for smoothing."""
-    MIN_CUTOFF: float = 1.0  # Minimum cutoff frequency (smoothness)
-    BETA: float = 0.5  # Speed coefficient (how fast filter adapts)
-    D_CUTOFF: float = 1.0  # Derivative cutoff frequency
-
-
-@dataclass
 class GestureConfig:
     """Gesture recognition thresholds and timing."""
     # Pinch detection with hysteresis
@@ -315,7 +307,6 @@ class Config:
     window: WindowConfig = field(default_factory=WindowConfig)
     camera: CameraConfig = field(default_factory=CameraConfig)
     hand_tracking: HandTrackingConfig = field(default_factory=HandTrackingConfig)
-    filter: OneEuroFilterConfig = field(default_factory=OneEuroFilterConfig)
     gesture: GestureConfig = field(default_factory=GestureConfig)
     voxel: VoxelConfig = field(default_factory=VoxelConfig)
     physics: PhysicsConfig = field(default_factory=PhysicsConfig)

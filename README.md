@@ -50,14 +50,14 @@ The keyboard covers the rest: save and load, OBJ export, undo and redo, symmetry
 
 Most hand-tracking demos stop at drawing a skeleton over the video. This project goes one step further and uses the hands as the only input device for a small 3D editor, which raises problems a demo never hits: two hands making different gestures at once, gestures that look alike for a few frames, holds that must not fire by accident, and a cursor that has to stay steady enough to hit a one-unit grid cell.
 
-The answer here is a priority-ordered gesture state machine with hold timers, One Euro filtering on fingertip and palm positions, and an engine that keeps edits cheap (sparse storage, whole-model transforms as a single matrix).
+The answer here is a priority-ordered gesture state machine with hold timers, exponential smoothing on fingertip and palm positions, and an engine that keeps edits cheap (sparse storage, whole-model transforms as a single matrix).
 
 ## How it works
 
 ```mermaid
 flowchart LR
     A[Webcam frame<br/>OpenCV] --> B[MediaPipe Hands<br/>21 landmarks x 2]
-    B --> C[hand_tracker.py<br/>fingers up, pinch,<br/>One Euro filter]
+    B --> C[hand_tracker.py<br/>fingers up, pinch,<br/>exponential smoothing]
     C --> D[gestures.py<br/>priority state machine<br/>+ hold timers]
     D --> E[main.py<br/>gesture to action]
     E --> F[voxel_engine.py<br/>sparse grid, undo,<br/>physics]
@@ -115,12 +115,12 @@ Developed on Windows 11 with Python 3.11.9 and an OpenGL 3.3 core context. Not t
 
 ```text
 main.py             app loop, keyboard, gesture -> action routing
-hand_tracker.py     MediaPipe wrapper, finger states, One Euro smoothing
+hand_tracker.py     MediaPipe wrapper, finger states, smoothing
 gestures.py         priority-ordered gesture state machine
 voxel_engine.py     sparse voxel grid, transforms, physics, undo/redo, save/load/OBJ
 renderer.py         ModernGL scene: instanced voxels, grid, wireframes, bloom
 ui_renderer.py      webcam panel, HUD, cursors, particles
-utils.py            filters, ray casting, math helpers
+utils.py            velocity tracking, ray casting, math helpers
 config.py           every tunable value (timers, thresholds, colors, camera)
 shaders/            GLSL for voxels, grid, bloom, HUD, particles
 tests/              voxel engine + bloom regression tests

@@ -1,7 +1,7 @@
 """
 Utilities Module for 3D Voxel Editor
 =========================================
-Math helpers, filters, and common utilities.
+Math helpers and common utilities.
 """
 
 import numpy as np
@@ -9,118 +9,6 @@ import math
 import time
 from typing import Tuple, List, Optional
 from dataclasses import dataclass
-
-
-class OneEuroFilter:
-    """
-    One Euro Filter for smooth input filtering.
-
-    This filter adapts its cutoff frequency based on signal velocity:
-    - Slow movements get heavy smoothing (low cutoff)
-    - Fast movements get minimal smoothing (high cutoff)
-
-    Reference: http://cristal.univ-lille.fr/~casiez/1euro/
-    """
-
-    def __init__(self, min_cutoff: float = 1.0, beta: float = 0.5, d_cutoff: float = 1.0):
-        """
-        Initialize the One Euro Filter.
-
-        Args:
-            min_cutoff: Minimum cutoff frequency (higher = less smoothing)
-            beta: Speed coefficient (higher = faster response to quick movements)
-            d_cutoff: Derivative cutoff frequency
-        """
-        self.min_cutoff = min_cutoff
-        self.beta = beta
-        self.d_cutoff = d_cutoff
-
-        self.x_prev: Optional[float] = None
-        self.dx_prev: float = 0.0
-        self.t_prev: Optional[float] = None
-
-    def _smoothing_factor(self, t_e: float, cutoff: float) -> float:
-        """Calculate smoothing factor alpha."""
-        r = 2.0 * math.pi * cutoff * t_e
-        return r / (r + 1.0)
-
-    def _exponential_smoothing(self, a: float, x: float, x_prev: float) -> float:
-        """Apply exponential smoothing."""
-        return a * x + (1.0 - a) * x_prev
-
-    def filter(self, x: float, t: Optional[float] = None) -> float:
-        """
-        Filter a single value.
-
-        Args:
-            x: Input value
-            t: Timestamp (optional, uses current time if not provided)
-
-        Returns:
-            Filtered value
-        """
-        if t is None:
-            t = time.time()
-
-        if self.x_prev is None:
-            self.x_prev = x
-            self.t_prev = t
-            return x
-
-        # Time delta
-        t_e = t - self.t_prev
-        if t_e <= 0:
-            t_e = 1.0 / 60.0  # Default to 60 FPS
-
-        # Derivative
-        dx = (x - self.x_prev) / t_e
-
-        # Filter derivative
-        a_d = self._smoothing_factor(t_e, self.d_cutoff)
-        dx_hat = self._exponential_smoothing(a_d, dx, self.dx_prev)
-
-        # Adaptive cutoff
-        cutoff = self.min_cutoff + self.beta * abs(dx_hat)
-
-        # Filter signal
-        a = self._smoothing_factor(t_e, cutoff)
-        x_hat = self._exponential_smoothing(a, x, self.x_prev)
-
-        # Update state
-        self.x_prev = x_hat
-        self.dx_prev = dx_hat
-        self.t_prev = t
-
-        return x_hat
-
-    def reset(self):
-        """Reset the filter state."""
-        self.x_prev = None
-        self.dx_prev = 0.0
-        self.t_prev = None
-
-
-class OneEuroFilter3D:
-    """One Euro Filter for 3D coordinates."""
-
-    def __init__(self, min_cutoff: float = 1.0, beta: float = 0.5, d_cutoff: float = 1.0):
-        self.filter_x = OneEuroFilter(min_cutoff, beta, d_cutoff)
-        self.filter_y = OneEuroFilter(min_cutoff, beta, d_cutoff)
-        self.filter_z = OneEuroFilter(min_cutoff, beta, d_cutoff)
-
-    def filter(self, x: float, y: float, z: float, t: Optional[float] = None) -> Tuple[float, float, float]:
-        """Filter 3D coordinates."""
-        return (
-            self.filter_x.filter(x, t),
-            self.filter_y.filter(y, t),
-            self.filter_z.filter(z, t)
-        )
-
-    def reset(self):
-        """Reset all filters."""
-        self.filter_x.reset()
-        self.filter_y.reset()
-        self.filter_z.reset()
 
 
 class VelocityTracker:
@@ -535,17 +423,7 @@ class Timer:
 
 
 if __name__ == "__main__":
-    # Test One Euro Filter
-    print("Testing One Euro Filter...")
-    filter_1d = OneEuroFilter(min_cutoff=1.0, beta=0.5)
-
-    # Simulate noisy input
-    for i in range(20):
-        noisy_value = math.sin(i * 0.3) + np.random.normal(0, 0.1)
-        filtered = filter_1d.filter(noisy_value)
-        print(f"Input: {noisy_value:.3f}, Filtered: {filtered:.3f}")
-
-    print("\nTesting Velocity Tracker...")
+    print("Testing Velocity Tracker...")
     tracker = VelocityTracker(history_size=5)
     for i in range(10):
         tracker.add_position(i * 10, i * 5, 0)
