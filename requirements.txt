@@ -4,7 +4,7 @@
 # Do not add opencv-python or opencv-python-headless next to it: both install the
 # same `cv2` module and the last one installed wins.
 
-mediapipe==0.10.8
+mediapipe==0.10.21
 opencv-contrib-python==4.11.0.86
 numpy==1.26.4
 moderngl==5.12.0

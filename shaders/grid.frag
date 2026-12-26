@@ -7,7 +7,7 @@ uniform vec3 u_grid_color;
 uniform float u_grid_spacing;
 uniform float u_fade_distance;
 uniform float u_time;
-uniform float u_opacity;  // AR mode opacity (Phase 4)
+uniform float u_opacity;  // AR mode opacity
 
 out vec4 frag_color;
 
@@ -52,7 +52,7 @@ void main() {
         color = vec3(1.0);  // White at origin
     }
 
-    // Apply AR mode opacity (Phase 4)
+    // Apply AR mode opacity
     float final_opacity = u_opacity > 0.0 ? u_opacity : 1.0;
     alpha *= final_opacity;
 

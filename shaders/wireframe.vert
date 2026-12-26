@@ -7,7 +7,7 @@ layout(location = 3) in vec3 instance_rotation;
 
 uniform mat4 u_projection;
 uniform mat4 u_view;
-uniform mat4 u_model;  // PHASE 9.3: Group transform (grab/rotate)
+uniform mat4 u_model;  // Group transform (grab/rotate)
 
 out vec3 v_color;
 
@@ -30,7 +30,7 @@ void main() {
     mat3 rot = rotation_matrix(instance_rotation);
     vec3 local_world_pos = rot * in_position + instance_position;
     
-    // PHASE 9.3: Apply group transform (grab/rotate)
+    // Apply group transform (grab/rotate)
     vec4 transformed = u_model * vec4(local_world_pos, 1.0);
     vec3 world_pos = transformed.xyz;
 

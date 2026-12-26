@@ -1,5 +1,5 @@
 """
-Renderer Module for JARVIS Voxel Editor
+Renderer Module for 3D Voxel Editor
 ========================================
 ModernGL-based renderer with holographic visual effects.
 """
@@ -342,7 +342,7 @@ class Renderer:
     def update_instance_data(self, voxel_engine: VoxelEngine):
         """Update instance buffer with current voxel data.
         
-        PHASE 9.3: Group transform (grab/rotate) is now applied via model matrix
+        Group transform (grab/rotate) is now applied via model matrix
         in the shader, NOT by modifying instance data. This is the YouTube approach.
         """
         voxels = list(voxel_engine.voxels.values())
@@ -395,7 +395,7 @@ class Renderer:
         Args:
             voxel_engine: The voxel engine with scene data
             delta_time: Time since last frame
-            ar_mode: If True, don't clear to background color (Phase 4 AR)
+            ar_mode: If True, don't clear to background color
             voxel_opacity: Opacity of voxels (0.0-1.0, for AR holographic effect)
             grid_opacity: Opacity of the grid floor
             preview_position: Position for wireframe preview cube (None = no preview)
@@ -434,14 +434,14 @@ class Renderer:
         if not ar_mode:
             self._render_grid(view, projection, grid_opacity)
 
-        # PHASE 9.3: Get model matrix for group transform (grab/rotate)
+        # Get model matrix for group transform (grab/rotate)
         model_matrix = voxel_engine.get_model_matrix()
 
         # Render voxels
         if self.instance_count > 0:
             self._render_voxels(view, projection, voxel_opacity, model_matrix)
 
-        # PHASE 10: Render preview cube in same pass (no flickering)
+        # Render preview cube in same pass (no flickering)
         if preview_position is not None and preview_color is not None:
             self._render_preview_cube(view, projection, preview_position, preview_color)
 
@@ -461,7 +461,7 @@ class Renderer:
         self.grid_program['u_grid_spacing'].value = CONFIG.voxel.GRID_SIZE
         self.grid_program['u_fade_distance'].value = CONFIG.render.GRID_FADE_DISTANCE
         self.grid_program['u_time'].value = self.time
-        # Set grid opacity for AR mode transparency (Phase 4)
+        # Set grid opacity for AR mode transparency
         if 'u_opacity' in self.grid_program:
             self.grid_program['u_opacity'].value = opacity
 
@@ -474,7 +474,7 @@ class Renderer:
         proj_bytes = projection.astype('f4').tobytes()
         view_bytes = view.astype('f4').tobytes()
         
-        # PHASE 9.3: Get model matrix for group transform (grab/rotate)
+        # Get model matrix for group transform (grab/rotate)
         if model_matrix is None:
             model_matrix = np.eye(4, dtype=np.float32)
         model_bytes = model_matrix.astype('f4').tobytes()
@@ -482,13 +482,13 @@ class Renderer:
         # Render faces
         self.voxel_program['u_projection'].write(proj_bytes)
         self.voxel_program['u_view'].write(view_bytes)
-        self.voxel_program['u_model'].write(model_bytes)  # PHASE 9.3: Group transform
+        self.voxel_program['u_model'].write(model_bytes)  # Group transform
         self.voxel_program['u_camera_pos'].value = tuple(self.camera.position)
         self.voxel_program['u_time'].value = self.time
         self.voxel_program['u_fresnel_power'].value = CONFIG.render.FRESNEL_POWER
         self.voxel_program['u_fresnel_bias'].value = CONFIG.render.FRESNEL_BIAS
         self.voxel_program['u_glow_intensity'].value = 1.0
-        # Set voxel opacity for AR mode holographic effect (Phase 4)
+        # Set voxel opacity for AR mode holographic effect
         if 'u_opacity' in self.voxel_program:
             self.voxel_program['u_opacity'].value = opacity
 
@@ -497,7 +497,7 @@ class Renderer:
         # Render wireframes on top
         self.wireframe_program['u_projection'].write(proj_bytes)
         self.wireframe_program['u_view'].write(view_bytes)
-        self.wireframe_program['u_model'].write(model_bytes)  # PHASE 9.3: Group transform
+        self.wireframe_program['u_model'].write(model_bytes)  # Group transform
         self.wireframe_program['u_time'].value = self.time
         self.wireframe_program['u_glow_intensity'].value = 1.5
         # Wireframe opacity (slightly brighter for AR effect)
@@ -512,7 +512,7 @@ class Renderer:
                              color: Tuple[float, float, float]):
         """Render a wireframe preview cube at the given position.
         
-        PHASE 10: Simplified wireframe preview rendered in same pass as voxels.
+        Simplified wireframe preview rendered in same pass as voxels.
         This eliminates flickering by avoiding separate render passes.
         
         Args:

@@ -187,6 +187,9 @@ class HandTracker3D:
         if self.enable_diagnostics and self._debug_frame_count % 60 == 1:  # Print every 60 frames (~1 second)
             print(f"\n[DIAG] Frame sent to MediaPipe: {self.img_width}x{self.img_height}, flipped: NO (raw frame)")
 
+        # MediaPipe names hands as if the image were already mirrored. This frame is not, so
+        # hand_type "Left" is the hand people see on the RIGHT of the mirrored display.
+        # The gesture code uses MediaPipe's names; the on-screen help uses what people see.
         # CRITICAL FIX: Do NOT flip before MediaPipe processing!
         # YouTube approach: MediaPipe processes RAW frame, display is mirrored via shader only.
         # This ensures coordinates align correctly with mirrored display.
@@ -261,7 +264,7 @@ class HandTracker3D:
             screen_coords.append((x_px, y_px))
 
             # Map to world coordinates
-            # Phase 5: Use YouTube-style mapping formula for better hand-cursor alignment
+            # Use YouTube-style mapping formula for better hand-cursor alignment
             if cfg.USE_YOUTUBE_MAPPING:
                 # YouTube formula: (0.5 - x) * scale, (0.5 - y) * scale
                 # This centers world origin at screen center
@@ -457,7 +460,7 @@ class HandTracker3D:
         return tuple(normal)
 
     def _draw_hand_mirrored(self, img: np.ndarray, hand_landmarks, hand_3d: Hand3D):
-        """Draw JARVIS-style cyber hand skeleton on MIRRORED frame.
+        """Draw holographic cyber hand skeleton on MIRRORED frame.
 
         CRITICAL: Frame has already been flipped with cv2.flip(img, 1).
         We must mirror X coordinates to match: mirrored_x = width - raw_x
@@ -468,7 +471,7 @@ class HandTracker3D:
         - HUD drawn with mirrored coords (skeleton aligns with hand)
         - Text is readable (no shader mirroring)
         """
-        # JARVIS-style hand skeleton connections
+        # holographic hand skeleton connections
         CYBER_CONNECTIONS = [
             [0, 1], [1, 2], [2, 3], [3, 4],      # Thumb
             [0, 5], [5, 6], [6, 7], [7, 8],      # Index
@@ -528,7 +531,7 @@ class HandTracker3D:
                        cv2.FONT_HERSHEY_SIMPLEX, 0.5, glow_color, 2)
 
     def _draw_hand(self, img: np.ndarray, hand_landmarks, hand_3d: Hand3D):
-        """Draw JARVIS-style cyber hand skeleton (DEPRECATED - use _draw_hand_mirrored).
+        """Draw holographic cyber hand skeleton (DEPRECATED - use _draw_hand_mirrored).
         
         This method draws with RAW coordinates, expecting shader to mirror.
         Kept for reference but _draw_hand_mirrored is now used.

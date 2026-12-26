@@ -1,5 +1,5 @@
 """
-Utilities Module for JARVIS Voxel Editor
+Utilities Module for 3D Voxel Editor
 =========================================
 Math helpers, filters, and common utilities.
 """
@@ -350,7 +350,7 @@ def screen_to_ray(
     camera_position: Tuple[float, float, float]
 ) -> Ray:
     """
-    Convert screen coordinates to a world-space ray (Phase 3).
+    Convert screen coordinates to a world-space ray.
 
     Args:
         screen_x: X coordinate in pixels (0 = left)
@@ -426,7 +426,7 @@ def ray_plane_intersection(
     plane_normal: Tuple[float, float, float]
 ) -> Optional[Tuple[float, float, float]]:
     """
-    Calculate ray-plane intersection point (Phase 3).
+    Calculate ray-plane intersection point.
 
     Args:
         ray: The ray to test

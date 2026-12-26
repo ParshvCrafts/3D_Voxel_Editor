@@ -7,12 +7,12 @@ uniform float u_alpha;
 uniform vec4 u_border_color;
 uniform float u_border_width;
 uniform vec2 u_size;
-uniform float u_mirror_x;  // Phase 5: 1.0 to mirror horizontally, 0.0 for normal
+uniform float u_mirror_x;  // 1.0 to mirror horizontally, 0.0 for normal
 
 out vec4 frag_color;
 
 void main() {
-    // Apply horizontal mirror if enabled (Phase 5)
+    // Apply horizontal mirror if enabled
     vec2 uv = v_uv;
     if (u_mirror_x > 0.5) {
         uv.x = 1.0 - uv.x;
@@ -29,7 +29,7 @@ void main() {
         border = 1.0;
     }
 
-    // Corner markers (JARVIS style)
+    // Corner markers (holographic style)
     float corner_size = 20.0;
     float corner_thickness = 3.0;
 

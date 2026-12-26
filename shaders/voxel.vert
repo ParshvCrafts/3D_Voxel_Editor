@@ -13,7 +13,7 @@ layout(location = 5) in float instance_selected;
 // Uniforms
 uniform mat4 u_projection;
 uniform mat4 u_view;
-uniform mat4 u_model;  // PHASE 9.3: Group transform (grab/rotate)
+uniform mat4 u_model;  // Group transform (grab/rotate)
 uniform vec3 u_camera_pos;
 uniform float u_time;
 
@@ -49,7 +49,7 @@ void main() {
     // Local world position (before group transform)
     vec3 local_world_pos = rotated_pos + instance_position;
     
-    // PHASE 9.3: Apply group transform (grab/rotate)
+    // Apply group transform (grab/rotate)
     // This transforms the entire voxel group without rebuilding buffers
     vec4 transformed = u_model * vec4(local_world_pos, 1.0);
     v_world_pos = transformed.xyz;

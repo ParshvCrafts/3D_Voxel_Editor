@@ -15,7 +15,7 @@ void main() {
     vec4 scene_color = texture(u_scene, v_uv);
     vec4 bloom_color = texture(u_bloom, v_uv);
 
-    // PHASE 9.3 FIX: Early out for fully transparent pixels (AR mode)
+    // Early out for fully transparent pixels (AR mode)
     // This prevents any color bleeding or effects on transparent areas
     if (scene_color.a < 0.01 && bloom_color.a < 0.01) {
         frag_color = vec4(0.0, 0.0, 0.0, 0.0);

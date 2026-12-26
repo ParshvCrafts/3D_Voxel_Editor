@@ -12,7 +12,7 @@ uniform float u_time;
 uniform float u_fresnel_power;
 uniform float u_fresnel_bias;
 uniform float u_glow_intensity;
-uniform float u_opacity;  // AR mode opacity (Phase 4)
+uniform float u_opacity;  // AR mode opacity
 
 // Output
 out vec4 frag_color;
@@ -57,7 +57,7 @@ void main() {
     // Base alpha is 0.85 (slightly higher than YouTube's 0.8 for better visibility)
     float alpha = 0.85;
 
-    // Apply AR mode opacity (Phase 4)
+    // Apply AR mode opacity
     float final_opacity = u_opacity > 0.0 ? u_opacity : 1.0;
     alpha *= final_opacity;
 

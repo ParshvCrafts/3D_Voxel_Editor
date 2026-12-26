@@ -1,5 +1,5 @@
 """
-Voxel Engine Module for JARVIS Voxel Editor
+Voxel Engine Module for 3D Voxel Editor
 ============================================
 Handles voxel data structures, operations, and physics simulation.
 """
@@ -90,10 +90,10 @@ class VoxelEngine:
         self.scatter_state = "normal"  # "normal", "scattered", "recombining", "gravity_burst", "restoring"
         self.recombine_start_time = 0.0
 
-        # Phase 5: YouTube-style restore mode
+        # YouTube-style restore mode
         self.restore_mode = False  # Use smooth lerp-based restore
 
-        # Phase 5: Color cycling and disco mode
+        # Color cycling and disco mode
         self.color_cycle_index = 0
         self.disco_mode = False
 
@@ -103,7 +103,7 @@ class VoxelEngine:
         # Physics config
         self.physics_cfg = CONFIG.physics
         
-        # Phase 9.2: Group transform for grab/rotate (matches YouTube approach)
+        # Group transform for grab/rotate (matches YouTube approach)
         # Instead of moving individual voxels, we move the entire group
         self.group_offset = (0.0, 0.0, 0.0)  # Translation offset from grab
         self.group_rotation = 0.0  # Y-axis rotation in radians
@@ -428,7 +428,7 @@ class VoxelEngine:
         
         # Buffer will be rebuilt on next render automatically
 
-    # ============ PHASE 9.2: GROUP TRANSFORM METHODS ============
+    # ============ GROUP TRANSFORM METHODS ============
     
     def start_grab(self, hand_pos: Tuple[float, float, float]):
         """Start grabbing the voxel group at the given hand position."""
@@ -439,12 +439,12 @@ class VoxelEngine:
     def update_grab(self, hand_pos: Tuple[float, float, float]):
         """Update the group offset based on hand movement during grab.
         
-        PHASE 11: Increased sensitivity (2.5x) for responsive feel.
+        Increased sensitivity (2.5x) for responsive feel.
         """
         if not self.is_grabbed or self.grab_start_pos is None:
             return
         
-        # PHASE 12: Sensitivity multiplier for responsive grab (reduced from 2.5)
+        # Sensitivity multiplier for responsive grab (reduced from 2.5)
         GRAB_SENSITIVITY = 2.0
         
         # Calculate delta from grab start with sensitivity multiplier
@@ -645,7 +645,7 @@ class VoxelEngine:
     def get_bounding_box(self) -> Optional[Dict[str, Tuple[float, float, float]]]:
         """Get the bounding box of all voxels.
         
-        PHASE 12: Used for grab preview to show where structure will move.
+        Used for grab preview to show where structure will move.
         
         Returns:
             Dictionary with 'min' and 'max' tuples, or None if no voxels.
@@ -672,7 +672,7 @@ class VoxelEngine:
     def clear(self, record_history: bool = False):
         """Clear all voxels from the scene.
         
-        Phase 15: Used by FULL_RESET gesture (right thumb up only for 5s).
+        Used by FULL_RESET gesture (right thumb up only for 5s).
         """
         snapshot = self._snapshot_voxels() if record_history else []
         count = len(self.voxels)
@@ -816,7 +816,7 @@ class VoxelEngine:
             voxel.velocity = (0.0, 0.0, 0.0)
 
     def gravity_burst(self):
-        """Phase 5: YouTube-style gravity burst - explode upward then fall.
+        """YouTube-style gravity burst - explode upward then fall.
 
         YouTube reference: initiateGravityFall()
         - Random X/Z velocity (-1.5 to 1.5)
@@ -849,7 +849,7 @@ class VoxelEngine:
             voxel.state = VoxelState.DYNAMIC
 
     def restore(self):
-        """Phase 5: YouTube-style smooth restore - lerp back to origin.
+        """YouTube-style smooth restore - lerp back to origin.
 
         YouTube reference: v.position.lerp(v.origin, 0.1)
         Smooth 10% per frame movement toward original position.
@@ -865,7 +865,7 @@ class VoxelEngine:
             voxel.velocity = (0.0, 0.0, 0.0)
 
     def cycle_colors(self):
-        """Phase 5: Cycle through color palette (YouTube peace sign feature)."""
+        """Cycle through color palette (YouTube peace sign feature)."""
         palette = CONFIG.colors.get_palette()
         self.color_cycle_index = (self.color_cycle_index + 1) % len(palette)
         self.current_color = palette[self.color_cycle_index]
@@ -878,7 +878,7 @@ class VoxelEngine:
         return self.current_color
 
     def toggle_disco_mode(self) -> bool:
-        """Phase 5: Toggle disco mode while preserving visible colors when switching off."""
+        """Toggle disco mode while preserving visible colors when switching off."""
         if self.disco_mode:
             self.freeze_disco_colors()
         else:
@@ -886,7 +886,7 @@ class VoxelEngine:
         return self.disco_mode
 
     def update_disco(self):
-        """Phase 5: Update disco mode - random HSL colors for each voxel."""
+        """Update disco mode - random HSL colors for each voxel."""
         if not self.disco_mode:
             return
 
@@ -903,7 +903,7 @@ class VoxelEngine:
 
     def update_physics(self, delta_time: float):
         """Update physics simulation."""
-        # Phase 5: Update disco mode colors
+        # Update disco mode colors
         self.update_disco()
 
         if self.scatter_state == "scattered":
@@ -998,7 +998,7 @@ class VoxelEngine:
             self.scatter_state = "normal"
 
     def _update_gravity_burst_physics(self, delta_time: float):
-        """Phase 5: Update gravity burst physics (YouTube-style)."""
+        """Update gravity burst physics (YouTube-style)."""
         cfg = self.physics_cfg
 
         for voxel in self.voxels.values():
@@ -1045,7 +1045,7 @@ class VoxelEngine:
                 )
 
     def _update_restore_animation(self, delta_time: float):
-        """Phase 5: YouTube-style smooth restore using lerp.
+        """YouTube-style smooth restore using lerp.
 
         YouTube reference: v.position.lerp(v.origin, 0.1)
         Each frame moves 10% closer to origin.
@@ -1332,7 +1332,7 @@ class VoxelEngine:
 
             # Write OBJ file
             with open(filepath, 'w') as f:
-                f.write(f"# JARVIS Voxel Editor Export\n")
+                f.write(f"# 3D Voxel Editor Export\n")
                 f.write(f"# Voxels: {len(self.voxels)}\n\n")
 
                 if include_colors:
@@ -1396,7 +1396,7 @@ class VoxelEngine:
     def _write_mtl_file(self, filepath: str, colors):
         """Write material file for OBJ export."""
         with open(filepath, 'w') as f:
-            f.write("# JARVIS Voxel Editor Materials\n\n")
+            f.write("# 3D Voxel Editor Materials\n\n")
 
             for idx, color in enumerate(colors):
                 f.write(f"newmtl material_{idx}\n")

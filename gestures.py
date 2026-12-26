@@ -1,9 +1,9 @@
 """
-Gesture Recognition State Machine for JARVIS Voxel Editor
+Gesture Recognition State Machine for 3D Voxel Editor
 ==========================================================
 Robust gesture detection with confirmation timers and conflict resolution.
 
-Phase 3 Enhancements:
+Enhancements:
 - Edge-triggered gesture detection (prevents multi-placement)
 - Mode system integration
 - Enhanced hysteresis for thresholds
@@ -33,23 +33,23 @@ class GestureState(Enum):
     SELECTING = auto()
     SWIPING_LEFT = auto()
     SWIPING_RIGHT = auto()
-    # New two-hand gesture states for Phase 2
+    # New two-hand gesture states
     PANNING = auto()      # Camera pan with two hands
     ZOOMING = auto()      # Camera zoom with two-hand pinch
     TWO_HAND_PLACING = auto()   # Two-hand coordinated placement
     TWO_HAND_DELETING = auto()  # Two-hand coordinated deletion
-    # YouTube-style continuous building (Phase 6 fix)
+    # YouTube-style continuous building
     CONTINUOUS_BUILDING = auto()  # Continuous voxel placement while pinching
-    # Phase 7: Color and disco gestures
+    # Color and disco gestures
     COLOR_TOGGLE = auto()  # Left victory sign - toggle color
     DISCO_MODE = auto()    # Right-hand disco start/freeze/restore controls
-    # Phase 8: Definitive gesture states
+    # Definitive gesture states
     GRABBING = auto()      # Right fist - drag structure
     SCATTER_CHARGING = auto()   # Left thumb down charging
     RESTORE_CHARGING = auto()   # Left thumb up charging
-    # Phase 9.3: Reset gesture
+    # Reset gesture
     RESETTING = auto()     # Both fists - reset position/rotation
-    # Phase 15: Full reset gesture
+    # Full reset gesture
     FULL_RESETTING = auto()  # Right thumb up only - clear all voxels (5s timer)
 
 
@@ -81,8 +81,8 @@ class GestureRecognizer:
     - Velocity-based gesture detection (scatter, swipe)
     - Two-hand gesture support
     - Conflict resolution and debouncing
-    - Edge-triggered detection (Phase 3)
-    - Mode-based gesture interpretation (Phase 3)
+    - Edge-triggered detection
+    - Mode-based gesture interpretation
     """
 
     def __init__(self):
@@ -99,32 +99,32 @@ class GestureRecognizer:
         self.recombine_timer = Timer()
         self.color_menu_timer = Timer()
         
-        # Phase 8: New gesture timers for definitive gesture system
+        # New gesture timers for definitive gesture system
         self.grab_timer = Timer()      # Right fist grab (500ms)
         self.rotate_timer = Timer()    # Both palms rotate (1000ms)
         self.scatter_timer = Timer()   # Left thumb down (800ms)
         self.restore_timer = Timer()   # Left thumb up (800ms)
-        self.reset_timer = Timer()     # PHASE 9.3: Both fists reset (1000ms)
+        self.reset_timer = Timer()     # Both fists reset (1000ms)
         self.full_reset_timer = Timer()  # Right thumb-up full reset (5000ms)
         
         # One-shot gesture flags (prevent re-trigger while held)
         self.scatter_triggered = False
         self.restore_triggered = False
-        self.reset_triggered = False   # PHASE 9.3: Prevent re-trigger of reset
+        self.reset_triggered = False   # Prevent re-trigger of reset
         self.full_reset_triggered = False  # Prevent re-trigger of full reset
         
         # Grab gesture state
         self.grab_offset = (0.0, 0.0, 0.0)  # Offset from hand to voxel group
         self.is_grabbing = False
         
-        # PHASE 9.3: Delete cursor position (follows LEFT index during delete)
+        # Delete cursor position (follows LEFT index during delete)
         self.delete_cursor_position: Optional[Tuple[float, float, float]] = None
 
         # Cooldown tracking
         self.last_action_time = 0.0
         self.last_scatter_time = 0.0
 
-        # Phase 3: Per-action cooldown tracking
+        # Per-action cooldown tracking
         self.last_place_time = 0.0
         self.last_delete_time = 0.0
 
@@ -142,7 +142,7 @@ class GestureRecognizer:
         self.initial_rotation_angle: Optional[float] = None
         self.current_rotation_angle: float = 0.0
 
-        # Two-hand gesture tracking (Phase 2)
+        # Two-hand gesture tracking
         self.two_hand_start_distance: float = 0.0  # For zoom gesture
         self.pan_start_positions: Optional[Tuple[Tuple[float, float, float], Tuple[float, float, float]]] = None
         self.gesture_pending_timer = Timer()  # 0.3s window for second hand
@@ -154,7 +154,7 @@ class GestureRecognizer:
         self.color_menu_active = False
         self.selected_color_index = 0
 
-        # YouTube-style continuous building state (Phase 6 fix)
+        # YouTube-style continuous building state
         # Reference: index_advance.html lines 131-135, 302-331
         self.is_building = False           # Currently in continuous build mode
         self.build_start_pos = None        # Grid position where build started
@@ -162,7 +162,7 @@ class GestureRecognizer:
         self.sketch_keys: set = set()      # Set of grid positions in current sketch
         self.last_grid_pos = None          # Last grid position to avoid duplicates
 
-        # Phase 7: Color toggle and disco mode (YouTube reference)
+        # Color toggle and disco mode (YouTube reference)
         # Victory sign: index + middle extended, ring + pinky curled
         self.left_victory_was_active = False   # Edge detection for left victory
         self.right_victory_was_active = False  # Edge detection for right victory
@@ -170,23 +170,23 @@ class GestureRecognizer:
         self.disco_mode_active = False         # Disco mode state
         self.current_color_index = 0           # Current selected color index
         
-        # Phase 9: Strict edge detection for color toggle
+        # Strict edge detection for color toggle
         self.left_hand_was_visible = False     # Track if left hand was visible last frame
         self.right_hand_was_visible = False    # Track if right hand was visible last frame
         self.last_color_toggle_time = 0.0      # Cooldown for color toggle
         self.last_disco_toggle_time = 0.0      # Cooldown for disco start/freeze/restore
 
-        # Phase 3: Edge-triggering state
+        # Edge-triggering state
         # These track the PREVIOUS frame's state to detect rising/falling edges
         self.prev_pinch_state: Dict[str, bool] = {"Left": False, "Right": False}
         self.prev_fingers_up: Dict[str, List[int]] = {"Left": [0, 0, 0, 0, 0], "Right": [0, 0, 0, 0, 0]}
         self.pinch_released_time: Dict[str, float] = {"Left": 0.0, "Right": 0.0}
         self.gesture_completed_this_cycle = False  # Prevent re-triggering in same gesture
 
-        # Phase 3: Mode system
+        # Mode system
         self.current_mode = EditorMode.BUILD  # Default mode
 
-        # Phase 3: Debug info
+        # Debug info
         self.debug_info: Dict[str, Any] = {
             "state": "IDLE",
             "progress": 0.0,
@@ -206,7 +206,7 @@ class GestureRecognizer:
         self.cfg = CONFIG.gesture
 
     def set_mode(self, mode: EditorMode):
-        """Set the current editor mode (Phase 3)."""
+        """Set the current editor mode."""
         self.current_mode = mode
         self.debug_info["mode"] = mode.name
 
@@ -219,7 +219,7 @@ class GestureRecognizer:
         return self.current_mode
 
     def get_debug_info(self) -> Dict[str, Any]:
-        """Get debug information for overlay (Phase 3)."""
+        """Get debug information for overlay."""
         return self.debug_info.copy()
 
     def _is_disco_active(self) -> bool:
@@ -230,7 +230,7 @@ class GestureRecognizer:
 
     def _is_victory_sign(self, fingers: List[int]) -> bool:
         """
-        Check if hand is showing victory sign (Phase 7).
+        Check if hand is showing victory sign.
         
         Victory sign: index + middle extended, ring + pinky curled
         YouTube reference: index_advance.html lines 205, 272
@@ -321,7 +321,7 @@ class GestureRecognizer:
 
     def _is_pinch_rising_edge(self, hand: Hand3D, current_time: float) -> bool:
         """
-        Check if pinch just started (rising edge detection) - Phase 3.
+        Check if pinch just started (rising edge detection).
 
         Returns True only on the frame when pinch transitions from False to True,
         AND sufficient time has passed since last pinch release.
@@ -340,7 +340,7 @@ class GestureRecognizer:
         return is_rising and edge_reset_ok
 
     def _update_edge_tracking(self, hands: List[Hand3D], current_time: float):
-        """Update edge-triggering state tracking (Phase 3)."""
+        """Update edge-triggering state tracking."""
         for hand in hands:
             hand_type = hand.hand_type
             current_pinch = hand.is_pinching
@@ -412,7 +412,7 @@ class GestureRecognizer:
         elif self.state in (GestureState.SWIPING_LEFT, GestureState.SWIPING_RIGHT):
             event = self._handle_swipe_state(primary_hand, current_time)
 
-        # New two-hand gesture state handlers (Phase 2)
+        # New two-hand gesture state handlers
         elif self.state == GestureState.PANNING:
             event = self._handle_panning_state(tracker, current_time)
 
@@ -425,7 +425,7 @@ class GestureRecognizer:
         elif self.state == GestureState.TWO_HAND_DELETING:
             event = self._handle_two_hand_deleting_state(tracker, current_time)
 
-        # Phase 8: New gesture state handlers
+        # New gesture state handlers
         elif self.state == GestureState.GRABBING:
             event = self._handle_grabbing_state(tracker, current_time)
         
@@ -444,13 +444,13 @@ class GestureRecognizer:
         #     if scatter_event:
         #         event = scatter_event
 
-        # Phase 7: Check for victory sign gestures (color toggle and disco mode)
+        # Check for victory sign gestures (color toggle and disco mode)
         # These are edge-triggered and work independently of the state machine
         left_hand = tracker.get_left_hand()
         right_hand = tracker.get_right_hand()
         
         # Left victory sign -> Toggle color (STRICT edge-triggered: close→open only)
-        # PHASE 9 FIX: Only trigger on deliberate close→open, NOT on hand enter/exit
+        # Only trigger on deliberate close→open, NOT on hand enter/exit
         if left_hand:
             left_victory = self._is_victory_sign(left_hand.fingers_up)
             
@@ -527,7 +527,7 @@ class GestureRecognizer:
             self.right_palm_was_active = False
             self.right_hand_was_visible = False
 
-        # Update edge tracking for next frame (Phase 3)
+        # Update edge tracking for next frame
         self._update_edge_tracking(hands, current_time)
 
         if event:
@@ -535,7 +535,7 @@ class GestureRecognizer:
             self.gesture_completed_this_cycle = True
             self.debug_info["edge_triggered"] = True
 
-            # Update per-action cooldowns (Phase 3)
+            # Update per-action cooldowns
             if event.gesture_type == GestureState.PLACING:
                 self.last_place_time = current_time
             elif event.gesture_type == GestureState.DELETING:
@@ -552,7 +552,7 @@ class GestureRecognizer:
                           primary_hand: Optional[Hand3D], current_time: float) -> Optional[GestureEvent]:
         """Handle the IDLE state - detect gesture starts.
         
-        PHASE 15: Updated gesture priority order.
+        Updated gesture priority order.
         Priority order (check in this exact order):
         1. RESET (both fists) - highest priority, 1s timer
         2. ROTATE (both palms) - with timer
@@ -799,7 +799,7 @@ class GestureRecognizer:
     def _handle_deleting_state(self, tracker, hand: Optional[Hand3D], current_time: float) -> Optional[GestureEvent]:
         """Handle the DELETING state.
         
-        PHASE 13 FIX: Direct deletion system - no events during collecting.
+        Direct deletion system - no events during collecting.
         - RIGHT pinch + LEFT index pointing activates delete mode
         - Cursor follows LEFT index finger (updated every frame)
         - Blocks are collected DIRECTLY inside this handler (no events)
@@ -899,7 +899,7 @@ class GestureRecognizer:
     def _handle_rotating_state(self, tracker: HandTracker3D, current_time: float) -> Optional[GestureEvent]:
         """Handle the ROTATING state (two-hand rotation).
         
-        PHASE 11: Hologram-style rotation control.
+        Hologram-style rotation control.
         - Y rotation (horizontal spin): Based on X difference between hands
         - X rotation (tilt up/down): Based on Y difference between hands
         - Hands level = no rotation
@@ -913,7 +913,7 @@ class GestureRecognizer:
         left_hand = tracker.get_left_hand()
         right_hand = tracker.get_right_hand()
         
-        # PHASE 12: Null check to prevent NoneType error
+        # Null check to prevent NoneType error
         if left_hand is None or right_hand is None:
             self._transition_to(GestureState.IDLE)
             print("[GESTURE] ROTATE ended (hand is None)")
@@ -938,10 +938,10 @@ class GestureRecognizer:
         dx = right_x - left_x
         dy = right_y - left_y
         
-        # PHASE 12: Rotation with dead zones, smoothing - JARVIS-like feel
+        # Rotation with dead zones, smoothing - smooth feel
         NEUTRAL_SPREAD = 0.4  # Neutral horizontal spread
         DEAD_ZONE = 0.03      # 3% dead zone for responsive feel
-        SENSITIVITY = 0.025   # Medium speed for JARVIS-like control
+        SENSITIVITY = 0.025   # Medium speed for smooth control
         SMOOTH_FACTOR = 0.2   # Slightly more responsive smoothing
         MAX_SPEED = 0.04      # Higher cap for faster rotation when needed
         
@@ -1105,7 +1105,7 @@ class GestureRecognizer:
         self._transition_to(GestureState.IDLE)
         return None
 
-    # ============ NEW TWO-HAND GESTURE HANDLERS (Phase 2) ============
+    # ============ NEW TWO-HAND GESTURE HANDLERS ============
 
     def _handle_panning_state(self, tracker: HandTracker3D, current_time: float) -> Optional[GestureEvent]:
         """Handle the PANNING state (left palm + right fist drag)."""
@@ -1287,7 +1287,7 @@ class GestureRecognizer:
 
     # ============ END TWO-HAND GESTURE HANDLERS ============
 
-    # ============ PHASE 8: DEFINITIVE GESTURE HANDLERS ============
+    # ============ DEFINITIVE GESTURE HANDLERS ============
     
     def _handle_grabbing_state(self, tracker: HandTracker3D, current_time: float) -> Optional[GestureEvent]:
         """Handle the GRABBING state - right fist to drag structure.
@@ -1446,7 +1446,7 @@ class GestureRecognizer:
         
         return None
 
-    # ============ END PHASE 8 GESTURE HANDLERS ============
+    # ============ END GESTURE HANDLERS ============
 
     def _check_scatter_gesture(self, hand: Optional[Hand3D], current_time: float) -> Optional[GestureEvent]:
         """Check for scatter gesture (fast hand spread)."""
@@ -1529,7 +1529,7 @@ class GestureRecognizer:
         self.delete_timer.reset()
         self.recombine_timer.reset()
         self.color_menu_timer.reset()
-        # Phase 8: New timers
+        # New timers
         self.grab_timer.reset()
         self.rotate_timer.reset()
         self.scatter_timer.reset()
@@ -1555,7 +1555,7 @@ class GestureRecognizer:
             return self.recombine_timer.progress(self.cfg.RECOMBINE_HOLD_TIME)
         elif self.state == GestureState.COLOR_MENU:
             return self.color_menu_timer.progress(self.cfg.COLOR_MENU_HOLD_TIME)
-        # Phase 8: New gesture progress
+        # New gesture progress
         elif self.state == GestureState.GRABBING:
             return self.grab_timer.progress(self.cfg.GRAB_HOLD_TIME)
         elif self.state == GestureState.SCATTER_CHARGING:

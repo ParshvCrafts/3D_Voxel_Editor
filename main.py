@@ -1,38 +1,10 @@
 """
-JARVIS-Style 3D Voxel Editor
+3D Voxel Editor
 ============================
 Hand gesture controlled 3D voxel editor with holographic visual effects.
 
-SINGLE HAND GESTURES:
-- Pinch (index + thumb): Place block (hold 0.5s)
-- Peace sign -> Fist: Delete block (hold 1s)
-- Pinch + drag: Extend/extrude blocks
-- Open palm hold: Open color menu
-- Fist hold: Recombine scattered blocks (hold 2s)
-- Fast hand spread: Scatter blocks
-- Swipe left/right: Undo/Redo
-
-TWO-HAND GESTURES (Phase 2):
-- Left any + Right pinch: Place block (more precise)
-- Left point + Right pinch: Delete at pointed location
-- Left palm + Right fist drag: Pan camera
-- Both palms rotate: Rotate selection
-- Both pinch + spread: Zoom camera in/out
-
-Keyboard:
-- ESC: Quit
-- H: Toggle help overlay
-- W: Toggle webcam preview
-- P: Toggle particles
-- M: Toggle symmetry mode
-- Shift+X/Y/Z: Set symmetry axis
-- S: Save scene (JSON)
-- E: Export to OBJ
-- L: Load scene
-- C: Clear all blocks
-- R: Reset camera
-- 1-8: Quick color select
-- Ctrl+Z: Undo / Ctrl+Shift+Z: Redo
+Run `python main.py`, then press H for the controls. They are listed in
+ui_renderer.CONTROLS_GUIDE and explained in docs/gestures.md.
 """
 
 import pygame
@@ -52,12 +24,12 @@ from hand_tracker import HandTracker3D
 from gestures import GestureRecognizer, GestureState, GestureEvent
 from voxel_engine import VoxelEngine
 from renderer import Renderer
-from ui_renderer import UIRenderer, HelpOverlay, DebugOverlay
+from ui_renderer import UIRenderer, DebugOverlay, CONTROLS_GUIDE
 
 
 class VoxelEditorApp:
     """
-    Main application class for the JARVIS Voxel Editor.
+    Main application class for the 3D Voxel Editor.
 
     Manages:
     - Pygame/OpenGL window
@@ -71,7 +43,7 @@ class VoxelEditorApp:
     def __init__(self):
         """Initialize the application."""
         print("=" * 60)
-        print("JARVIS-STYLE 3D VOXEL EDITOR")
+        print("3D Voxel Editor")
         print("=" * 60)
         print("Initializing...")
 
@@ -129,7 +101,7 @@ class VoxelEditorApp:
         print("Initializing voxel engine...")
         self.voxel_engine = VoxelEngine()
 
-        # PHASE 13: Connect voxel engine to gesture recognizer for direct delete
+        # Connect voxel engine to gesture recognizer for direct delete
         self.gesture_recognizer.set_voxel_engine(self.voxel_engine)
 
         # DISABLED: Demo scene - start with empty canvas like YouTube reference
@@ -144,9 +116,8 @@ class VoxelEditorApp:
         self.ui_renderer = UIRenderer(self.ctx, CONFIG.window.WIDTH, CONFIG.window.HEIGHT)
 
         # Help overlay
-        self.help_overlay = HelpOverlay()
 
-        # Debug overlay (Phase 3)
+        # Debug overlay
         self.debug_overlay = DebugOverlay()
 
         # UI state
@@ -157,10 +128,10 @@ class VoxelEditorApp:
         self.running = True
         self.presentation_mode = CONFIG.ui.PRESENTATION_MODE
 
-        # Phase 4: AR Mode (webcam as fullscreen background)
+        # AR Mode (webcam as fullscreen background)
         self.ar_mode = CONFIG.ar.ENABLED
 
-        # Phase 3: Current editor mode
+        # Current editor mode
         self.current_mode = EditorMode.BUILD
 
         # Current cursor state
@@ -168,11 +139,11 @@ class VoxelEditorApp:
         self.left_cursor_world_pos = (0.0, 5.0, 0.0)
         self.current_gesture_progress = 0.0
         
-        # PHASE 10: Preview state for renderer-based wireframe (no flickering)
+        # Preview state for renderer-based wireframe (no flickering)
         self.preview_position = None
         self.preview_color = None
 
-        # Phase 2: Two-hand state
+        # Two-hand state
         self.two_hands_active = False
         self.symmetry_enabled = False
 
@@ -199,33 +170,11 @@ class VoxelEditorApp:
 
     def _print_controls(self):
         """Print control instructions."""
-        print("GESTURE CONTROLS:")
-        print("  - Pinch (index + thumb) → Place block (hold 0.5s)")
-        print("  - Peace sign → Fist → Delete block (hold 1.0s)")
-        print("  - Pinch + drag → Extend/extrude")
-        print("  - Open palm (hold) → Color menu")
-        print("  - Fast hand spread → SCATTER!")
-        print("  - Fist (hold 2s) → Recombine")
-        print("")
-        print("KEYBOARD:")
-        print("  H - Help overlay | W - Webcam | P - Particles")
-        print("  D - Debug overlay | F9 - Presentation mode | M - Symmetry mode")
-        print("  A - Toggle AR mode (webcam background)")
-        print("  S - Save | E - Export OBJ | L - Load | C - Clear")
-        print("  R - Reset camera | 1-8 - Colors | ESC - Quit")
-        print("")
-        print("PHASE 5 FEATURES:")
-        print("  G - Gravity burst (explode upward)")
-        print("  T - Smooth restore animation")
-        print("  O - Cycle colors | I - Disco mode")
-        print("")
-        print("MODES (Phase 3):")
-        print("  F1 - Navigate | F2 - Build | F3 - Erase")
-        print("  F4 - Select | F5 - Physics")
+        print(CONTROLS_GUIDE)
         print("=" * 60)
 
     def _set_mode(self, mode: EditorMode):
-        """Set the current editor mode (Phase 3)."""
+        """Set the current editor mode."""
         self.current_mode = mode
         self.gesture_recognizer.set_mode(mode)
 
@@ -249,7 +198,6 @@ class VoxelEditorApp:
 
         if enabled:
             self.show_help = False
-            self.help_overlay.visible = False
             self.show_debug = False
             self.debug_overlay.visible = False
 
@@ -336,7 +284,7 @@ class VoxelEditorApp:
                     print(f"  + Mirror at {mirror_pos}")
 
         elif event.gesture_type == GestureState.DELETING:
-            # PHASE 13: Simplified - only batch_delete events come through now
+            # Simplified - only batch_delete events come through now
             print(f"[DELETE-4] Received DELETING event, extra_data={event.extra_data}")
             if event.extra_data and event.extra_data.get('batch_delete'):
                 positions = event.extra_data.get('positions', [])
@@ -367,7 +315,7 @@ class VoxelEditorApp:
                 print(f"Extended {created} voxels")
 
         elif event.gesture_type == GestureState.ROTATING:
-            # PHASE 11: Hologram-style continuous rotation with X and Y axes
+            # Hologram-style continuous rotation with X and Y axes
             is_continuous = event.extra_data and event.extra_data.get('continuous', False)
             
             if is_continuous:
@@ -386,11 +334,11 @@ class VoxelEditorApp:
                     print(f"Rotated all voxels by {np.degrees(event.rotation_angle):.0f} degrees")
 
         elif event.gesture_type == GestureState.RESETTING:
-            # PHASE 9.3: Both fists = reset position and rotation
+            # Both fists = reset position and rotation
             self.voxel_engine.reset_group_transform()
         
         elif event.gesture_type == GestureState.FULL_RESETTING:
-            # Phase 15: Right thumb up only = clear ALL voxels and reset transform
+            # Right thumb up only = clear ALL voxels and reset transform
             voxels_before = len(self.voxel_engine.voxels)
             print(f"[RESET-4] clear_all() called, voxels before: {voxels_before}")
             self.voxel_engine.clear()
@@ -432,7 +380,7 @@ class VoxelEditorApp:
                 self.voxel_engine.select_in_box(min_pos, max_pos)
                 print(f"Selected {self.voxel_engine.get_selected_count()} voxels")
 
-        # YouTube-style continuous building (Phase 6 fix)
+        # YouTube-style continuous building
         elif event.gesture_type == GestureState.CONTINUOUS_BUILDING:
             extra = event.extra_data
             if extra.get('commit', False):
@@ -466,7 +414,7 @@ class VoxelEditorApp:
                 if axis:
                     self.ui_renderer.show_axis_lock(axis)
 
-        # Phase 7: Color toggle and disco mode gestures
+        # Color toggle and disco mode gestures
         elif event.gesture_type == GestureState.COLOR_TOGGLE:
             # Change to the selected color
             palette = CONFIG.colors.get_palette()
@@ -488,9 +436,9 @@ class VoxelEditorApp:
                 self.voxel_engine.restore_original_colors()
                 print("Disco mode stopped and original colors restored")
         
-        # Phase 8: Grab gesture - move entire voxel structure
+        # Grab gesture - move entire voxel structure
         elif event.gesture_type == GestureState.GRABBING:
-            # PHASE 9.2: Actually move the voxel group
+            # Actually move the voxel group
             if not self.voxel_engine.is_grabbed:
                 # Start grab
                 self.voxel_engine.start_grab(event.position)
@@ -498,7 +446,7 @@ class VoxelEditorApp:
                 # Update grab position
                 self.voxel_engine.update_grab(event.position)
 
-        # Phase 2: Camera control gestures
+        # Camera control gestures
         elif event.gesture_type == GestureState.PANNING:
             # Apply pan to camera
             if event.pan_delta != (0.0, 0.0):
@@ -542,7 +490,7 @@ class VoxelEditorApp:
         self.ui_renderer.hide_axis_lock()
         self.ui_renderer.clear_sketch_voxels()
         
-        # PHASE 9.2: End grab when gesture is cancelled
+        # End grab when gesture is cancelled
         if state == GestureState.GRABBING and self.voxel_engine.is_grabbed:
             self.voxel_engine.end_grab()
 
@@ -657,7 +605,6 @@ class VoxelEditorApp:
 
         elif key == K_h:
             self.show_help = not self.show_help
-            self.help_overlay.visible = self.show_help
             print(f"Help overlay: {'ON' if self.show_help else 'OFF'}")
 
         elif key == K_F9:
@@ -665,7 +612,7 @@ class VoxelEditorApp:
             print(f"Presentation mode: {'ON' if self.presentation_mode else 'OFF'}")
 
         elif key == K_d:
-            # Phase 3: Toggle debug overlay
+            # Toggle debug overlay
             self.show_debug = self.debug_overlay.toggle()
             print(f"Debug overlay: {'ON' if self.show_debug else 'OFF'}")
 
@@ -678,11 +625,11 @@ class VoxelEditorApp:
             print(f"Particles: {'ON' if self.show_particles else 'OFF'}")
 
         elif key == K_a:
-            # Phase 4: Toggle AR mode
+            # Toggle AR mode
             self.ar_mode = not self.ar_mode
             print(f"AR Mode: {'ON - Webcam as background' if self.ar_mode else 'OFF - Dark background'}")
 
-        # Phase 3: Mode switching with F1-F5
+        # Mode switching with F1-F5
         elif key == K_F1:
             self._set_mode(EditorMode.NAVIGATE)
         elif key == K_F2:
@@ -725,7 +672,7 @@ class VoxelEditorApp:
             print("Camera reset")
 
         elif key == K_m:
-            # Toggle symmetry mode (Phase 2)
+            # Toggle symmetry mode
             self.symmetry_enabled = self.ui_renderer.toggle_symmetry()
             print(f"Symmetry mode: {'ON (' + self.ui_renderer.symmetry_axis.upper() + ' axis)' if self.symmetry_enabled else 'OFF'}")
 
@@ -755,7 +702,7 @@ class VoxelEditorApp:
                 if self.voxel_engine.undo():
                     print("Undo")
 
-        # Phase 5: Gravity burst (G key)
+        # Gravity burst (G key)
         elif key == K_g:
             if self.voxel_engine.scatter_state == "normal":
                 self.voxel_engine.gravity_burst()
@@ -764,19 +711,19 @@ class VoxelEditorApp:
                 self.voxel_engine.restore()
                 print("Restoring voxels...")
 
-        # Phase 5: YouTube-style restore (T key)
+        # YouTube-style restore (T key)
         elif key == K_t:
             if self.voxel_engine.scatter_state in ("scattered", "gravity_burst"):
                 self.voxel_engine.restore()
                 print("Smooth restore activated")
 
-        # Phase 5: Cycle colors (O key)
+        # Cycle colors (O key)
         elif key == K_o:
             new_color = self.voxel_engine.cycle_colors()
             idx = self.voxel_engine.color_cycle_index + 1
             print(f"Color cycled to {idx}")
 
-        # Phase 5: Toggle disco mode (I key)
+        # Toggle disco mode (I key)
         elif key == K_i:
             disco_on = self.voxel_engine.toggle_disco_mode()
             print(f"Disco mode: {'ON - Party time!' if disco_on else 'OFF - Frozen colors'}")
@@ -822,7 +769,7 @@ class VoxelEditorApp:
         # Draw status info
         self._draw_status_cv(frame)
 
-        # Phase 3: Update debug overlay data
+        # Update debug overlay data
         if self.show_debug:
             gesture_info = self.gesture_recognizer.get_debug_info()
             primary_hand = self.hand_tracker.get_primary_hand()
@@ -880,7 +827,7 @@ class VoxelEditorApp:
                 )
                 hand_detected = True
         
-        # PHASE 12: Preview state for renderer-based wireframe (no flickering)
+        # Preview state for renderer-based wireframe (no flickering)
         # Preview is now rendered in same pass as voxels via renderer.render()
         gesture_state = self.gesture_recognizer.state
         show_preview_states = (
@@ -889,7 +836,7 @@ class VoxelEditorApp:
             GestureState.TWO_HAND_PLACING,
             GestureState.TWO_HAND_DELETING,
             GestureState.CONTINUOUS_BUILDING,
-            GestureState.GRABBING,  # PHASE 12: Add grab preview
+            GestureState.GRABBING,  # Add grab preview
         )
         
         if hand_detected and gesture_state in show_preview_states:
@@ -918,7 +865,7 @@ class VoxelEditorApp:
                     self.preview_color = None
             # DELETE states: RED preview at LEFT index position
             elif gesture_state in (GestureState.DELETING, GestureState.TWO_HAND_DELETING):
-                # PHASE 12: Use LEFT index for delete cursor
+                # Use LEFT index for delete cursor
                 left_hand = self.hand_tracker.get_left_hand()
                 if left_hand:
                     delete_cursor_pos = left_hand.index_tip_world
@@ -937,10 +884,10 @@ class VoxelEditorApp:
             self.preview_position = None
             self.preview_color = None
         
-        # PHASE 10: Disable old ghost block (now using renderer preview)
+        # Disable old ghost block (now using renderer preview)
         self.ui_renderer.hide_ghost_block()
 
-        # Update left hand cursor (Phase 2)
+        # Update left hand cursor
         left_hand = self.hand_tracker.get_left_hand()
         if left_hand:
             self.left_cursor_world_pos = left_hand.index_tip_world
@@ -954,7 +901,7 @@ class VoxelEditorApp:
             self.two_hands_active = False
 
     def _draw_loading_circle_cv(self, frame, hands, progress: float, state: GestureState):
-        """Draw JARVIS-style HUD progress circle (Phase 5).
+        """Draw holographic HUD progress circle.
 
         Matches YouTube reference implementation with:
         - Progress arc starting from top (-90 degrees)
@@ -988,7 +935,7 @@ class VoxelEditorApp:
         center_x = w - int(target_hand.landmarks[target_landmark_id].x)
         center_y = int(target_hand.landmarks[target_landmark_id].y)
 
-        # Determine color based on state (Phase 8: definitive gesture colors)
+        # Determine color based on state
         state_colors = {
             GestureState.PLACING: (255, 240, 0),       # Cyan (BGR)
             GestureState.DELETING: (51, 51, 255),      # Red (BGR)
@@ -1194,7 +1141,7 @@ class VoxelEditorApp:
             )
 
     def _draw_debug_cv(self, frame):
-        """Draw debug overlay on webcam frame (Phase 3)."""
+        """Draw debug overlay on webcam frame."""
         h, w = frame.shape[:2]
         debug_lines = self.debug_overlay.get_lines()
 
@@ -1230,12 +1177,12 @@ class VoxelEditorApp:
         projection = self.renderer.camera.get_projection_matrix()
         use_ar_background = self.ar_mode and self.webcam_available
 
-        # Phase 4: AR Mode - Render webcam as fullscreen background FIRST
+        # AR Mode - Render webcam as fullscreen background FIRST
         if use_ar_background:
             self.ui_renderer.render_ar_background(CONFIG.ar.BACKGROUND_DIM)
 
         # Render 3D scene (voxels, grid, etc.)
-        # PHASE 10: Pass preview position/color to renderer (no flickering)
+        # Pass preview position/color to renderer (no flickering)
         if use_ar_background:
             self.renderer.render(
                 self.voxel_engine, delta_time,
@@ -1252,7 +1199,7 @@ class VoxelEditorApp:
                 preview_color=self.preview_color
             )
 
-        # Render all UI elements using the unified render method (Phase 2)
+        # Render all UI elements using the unified render method
         # In AR mode, don't show the small webcam preview (it's fullscreen)
         self.ui_renderer.render(
             view, projection,
@@ -1262,6 +1209,9 @@ class VoxelEditorApp:
             ar_mode=use_ar_background,
             ar_dim=CONFIG.ar.BACKGROUND_DIM
         )
+
+        if self.show_help:
+            self.ui_renderer.render_help()
 
     def _cleanup(self):
         """Clean up resources."""

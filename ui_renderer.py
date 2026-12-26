@@ -1,5 +1,5 @@
 """
-UI Renderer Module for JARVIS Voxel Editor
+UI Renderer Module for 3D Voxel Editor
 ===========================================
 Handles rendering of:
 - 3D animated cursor
@@ -10,6 +10,7 @@ Handles rendering of:
 """
 
 import moderngl
+import pygame
 import numpy as np
 import math
 import os
@@ -128,13 +129,14 @@ class UIRenderer:
 
         # Webcam texture
         self.webcam_texture: Optional[moderngl.Texture] = None
+        self.help_texture = None  # built the first time help is shown
 
         # State - Primary cursor (right hand)
         self.cursor_position = (0.0, 0.0, 0.0)
         self.cursor_color = CONFIG.colors.CYAN
         self.cursor_progress = 0.0
 
-        # State - Left hand cursor (Phase 2)
+        # State - Left hand cursor
         self.left_cursor_position = (0.0, 0.0, 0.0)
         self.left_cursor_color = (0.3, 0.5, 1.0)  # Blue for left hand
         self.left_cursor_visible = False
@@ -145,7 +147,7 @@ class UIRenderer:
         self.right_cursor_visible = True
         self.right_hand_confidence = 1.0
 
-        # Ghost preview block (Phase 2)
+        # Ghost preview block
         self.ghost_block_position: Optional[Tuple[float, float, float]] = None
         self.ghost_block_color = CONFIG.colors.CYAN
         self.ghost_block_visible = False
@@ -165,7 +167,7 @@ class UIRenderer:
         self.loading_circle_color = CONFIG.colors.CYAN
         self.loading_circle_visible = False
 
-        # Symmetry mode (Phase 2)
+        # Symmetry mode
         self.symmetry_enabled = False
         self.symmetry_axis = 'x'  # 'x', 'y', 'z'
         self.axis_lock_indicator = None
@@ -228,7 +230,7 @@ class UIRenderer:
             [(self.cursor_vbo, '3f 2f', 'in_position', 'in_uv')]
         )
         
-        # Create wireframe cube for ghost block preview (Phase 7)
+        # Create wireframe cube for ghost block preview
         self._create_wireframe_cube()
     
     def _create_wireframe_cube(self):
@@ -357,7 +359,7 @@ class UIRenderer:
                        color: Tuple[float, float, float] = None,
                        progress: float = 0.0,
                        confidence: float = 1.0):
-        """Set left hand cursor position and state (Phase 2)."""
+        """Set left hand cursor position and state."""
         self.left_cursor_position = position
         if color:
             self.left_cursor_color = color
@@ -376,7 +378,7 @@ class UIRenderer:
 
     def show_ghost_block(self, position: Tuple[float, float, float],
                         color: Tuple[float, float, float] = None):
-        """Show ghost preview block at snapped grid position (Phase 2)."""
+        """Show ghost preview block at snapped grid position."""
         self.ghost_block_position = position
         if color:
             self.ghost_block_color = color
@@ -429,7 +431,7 @@ class UIRenderer:
             return (x, y, -z)
         return position
 
-    # ============ YouTube-style Sketch Visualization (Phase 6 fix) ============
+    # ============ YouTube-style Sketch Visualization ============
     
     def add_sketch_voxel(self, position: Tuple[float, float, float], color: Tuple[float, float, float]):
         """Add a voxel to the sketch preview (wireframe visualization).
@@ -598,7 +600,7 @@ class UIRenderer:
         self.hud_vao.render(moderngl.TRIANGLES)
 
     def render_webcam_fullscreen(self, dim_factor: float = 0.0, mirror: bool = True):
-        """Render webcam as fullscreen AR background (Phase 4/5).
+        """Render webcam as fullscreen AR background.
 
         Args:
             dim_factor: How much to dim the webcam (0.0 - 1.0)
@@ -647,7 +649,7 @@ class UIRenderer:
         self.hud_vao.render(moderngl.TRIANGLES)
 
     def render_left_cursor(self, view: Matrix44, projection: Matrix44, camera_pos: np.ndarray):
-        """Render the left hand 3D cursor (Phase 2)."""
+        """Render the left hand 3D cursor."""
         if not self.left_cursor_visible:
             return
 
@@ -698,7 +700,7 @@ class UIRenderer:
         self.cursor_program['u_progress'].value = 0.0
 
         # Render WIREFRAME cube using GL_LINES
-        # PHASE 9 FIX: Proper rendering for AR mode compatibility
+        # Proper rendering for AR mode compatibility
         # 1. Disable depth test so wireframe renders on top
         # 2. Use standard alpha blending (not additive) for AR mode
         # 3. Disable depth write to prevent z-fighting
@@ -735,7 +737,7 @@ class UIRenderer:
             self.wireframe_vao.render(moderngl.LINES)
 
     def render_loading_circle(self, view: Matrix44, projection: Matrix44, camera_pos: np.ndarray):
-        """Render the loading/confirmation circle (Phase 2)."""
+        """Render the loading/confirmation circle."""
         if not self.loading_circle_visible or self.loading_circle_progress <= 0:
             return
 
@@ -781,27 +783,27 @@ class UIRenderer:
             camera_pos: Camera position for billboarding
             show_webcam: Whether to show webcam preview (ignored in AR mode)
             show_particles: Whether to render ambient particles
-            ar_mode: If True, render webcam as fullscreen background (Phase 4)
+            ar_mode: If True, render webcam as fullscreen background
             ar_dim: How much to dim the AR background (0.0 - 1.0)
         """
         # Particles (behind everything)
         if show_particles:
             self.render_particles(view, projection)
 
-        # Ghost block preview (Phase 2)
+        # Ghost block preview
         self.render_ghost_block(view, projection)
 
         # Radial menu (if active)
         self.render_radial_menu(view, projection)
 
-        # Left hand cursor (Phase 2)
+        # Left hand cursor
         self.render_left_cursor(view, projection, camera_pos)
 
         # Right hand cursor (primary)
         if self.right_cursor_visible:
             self.render_cursor(view, projection, camera_pos)
 
-        # Loading circle (Phase 2)
+        # Loading circle
         self.render_loading_circle(view, projection, camera_pos)
 
         # Webcam display
@@ -817,6 +819,35 @@ class UIRenderer:
                 self.render_webcam_preview(10, self.height - preview_height - 10,
                                            preview_width, preview_height)
 
+    def render_help(self):
+        """Draw the controls guide in the middle of the window."""
+        if self.help_texture is None:
+            font = pygame.font.SysFont("consolas,dejavusansmono,menlo", 17)
+            lines = CONTROLS_GUIDE.split("\n")
+            step, pad = font.get_linesize() + 3, 26
+            panel = pygame.Surface((max(font.size(line)[0] for line in lines) + 2 * pad,
+                                    len(lines) * step + 2 * pad))
+            panel.fill((6, 14, 26))
+            for i, line in enumerate(lines):
+                color = (0, 212, 255) if line.startswith(("GESTURES", "KEYBOARD")) else (225, 238, 250)
+                panel.blit(font.render(line, True, color), (pad, pad + i * step))
+            self.help_texture = self.ctx.texture(panel.get_size(), 3, pygame.image.tostring(panel, "RGB", True),
+                                                 alignment=1)
+
+        width, height = self.help_texture.size
+        self.hud_program['u_position'].value = ((self.width - width) / 2, (self.height - height) / 2)
+        self.hud_program['u_size'].value = (width, height)
+        self.hud_program['u_screen_size'].value = (self.width, self.height)
+        self.hud_program['u_alpha'].value = 0.92
+        self.hud_program['u_border_color'].value = (*CONFIG.colors.CYAN, 1.0)
+        self.hud_program['u_border_width'].value = 1.0
+        self.hud_program['u_mirror_x'].value = 0.0
+        self.help_texture.use(0)
+        self.hud_program['u_texture'].value = 0
+        self.ctx.enable(moderngl.BLEND)
+        self.ctx.blend_func = moderngl.SRC_ALPHA, moderngl.ONE_MINUS_SRC_ALPHA
+        self.hud_vao.render(moderngl.TRIANGLES)
+
     def render_ar_background(self, dim_factor: float = 0.0):
         """Render webcam as AR background (call BEFORE 3D scene)."""
         if self.webcam_texture:
@@ -828,8 +859,28 @@ class UIRenderer:
         self.height = height
 
 
+CONTROLS_GUIDE = """\
+GESTURES   (left and right as you see your hands on screen)
+Right pinch (0.5 s), move, release    Build a line of blocks
+Left pinch + right index point        Mark blocks, release the pinch to delete
+Left fist (0.5 s), move               Move the whole model
+Both palms open (1 s)                 Spin and tilt the model
+Both fists (1 s)                      Reset position and rotation
+Right peace sign                      Next color
+Right thumb down / up (0.8 s)         Scatter / rebuild
+Left peace sign / open palm           Start disco colors / freeze them
+Left thumb up alone (5 s)             Clear everything
+
+KEYBOARD
+H  this help          Ctrl+Z  undo        S  save       1-8  pick a color
+A  webcam background  Ctrl+Shift+Z  redo  L  load       O    next color
+W  webcam preview     M  symmetry         E  export OBJ G    gravity burst
+D  debug info         R  reset camera     C  clear all  T    rebuild
+P  particles          I  disco colors     F9 clean view Esc  quit"""
+
+
 class DebugOverlay:
-    """Debug overlay showing internal state (Phase 3)."""
+    """Debug overlay showing internal state."""
 
     def __init__(self):
         self.visible = False
@@ -876,58 +927,6 @@ class DebugOverlay:
             f"AR Mode: {self.data.get('ar_mode', 'OFF')}",
         ]
         return lines
-
-
-class HelpOverlay:
-    """Help overlay showing gesture guide."""
-
-    HELP_TEXT = """
-    JARVIS VOXEL EDITOR - GESTURE GUIDE
-
-    SINGLE HAND GESTURES:
-      Pinch (index + thumb)     → Place block (hold 0.5s)
-      Peace sign → Fist         → Delete block (hold 1.0s)
-      Pinch + drag              → Extend/extrude blocks
-      Open palm (hold)          → Open color menu
-      Fast hand spread          → Scatter blocks!
-      Fist (hold 2s)            → Recombine blocks
-
-    TWO-HAND GESTURES (Phase 2):
-      Left any + Right pinch    → Place block (more precise)
-      Left point + Right pinch  → Delete at pointed location
-      Left palm + Right fist    → Pan camera (drag fist)
-      Both palms rotate         → Rotate selection
-      Both pinch + spread       → Zoom camera in/out
-
-    EFFECTS:
-      Thumbs up (hold)          → Recombine scattered blocks
-      Thumbs down + fast move   → Scatter with force
-
-    KEYBOARD:
-      H - Toggle this help
-      W - Toggle webcam preview
-      P - Toggle particles
-      M - Toggle symmetry mode
-      A - Toggle AR mode (webcam background)
-      D - Toggle debug overlay
-      S - Save scene
-      L - Load scene
-      E - Export to OBJ
-      C - Clear all blocks
-      R - Reset camera
-      1-8 - Quick color select
-      F1-F5 - Editor modes
-      ESC - Quit
-    """
-
-    def __init__(self):
-        self.visible = False
-
-    def toggle(self):
-        self.visible = not self.visible
-
-    def get_text(self) -> str:
-        return self.HELP_TEXT if self.visible else ""
 
 
 if __name__ == "__main__":

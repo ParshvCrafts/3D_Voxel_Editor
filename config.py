@@ -1,5 +1,5 @@
 """
-Configuration System for JARVIS-Style 3D Voxel Editor
+Configuration System for 3D Voxel Editor
 ======================================================
 All adjustable parameters in one place for easy customization.
 """
@@ -10,7 +10,7 @@ from enum import Enum, auto
 import numpy as np
 
 
-# ============ MODE SYSTEM (Phase 3) ============
+# ============ MODE SYSTEM ============
 class EditorMode(Enum):
     """Editor modes that change how gestures are interpreted."""
     NAVIGATE = auto()   # Camera controls, no building
@@ -22,7 +22,7 @@ class EditorMode(Enum):
 
 @dataclass
 class Colors:
-    """JARVIS holographic color palette."""
+    """Holographic color palette."""
     # Primary colors (RGB normalized 0-1 for OpenGL)
     CYAN: Tuple[float, float, float] = (0.0, 0.831, 1.0)  # Electric cyan #00D4FF
     BLUE: Tuple[float, float, float] = (0.0, 0.478, 1.0)  # Neon blue #007AFF
@@ -33,7 +33,7 @@ class Colors:
     PURPLE: Tuple[float, float, float] = (0.6, 0.2, 1.0)  # Purple
     PINK: Tuple[float, float, float] = (1.0, 0.2, 0.6)  # Pink
     GOLD: Tuple[float, float, float] = (1.0, 0.84, 0.0)  # Gold
-    YELLOW: Tuple[float, float, float] = (1.0, 1.0, 0.2)  # Bright yellow (Phase 2)
+    YELLOW: Tuple[float, float, float] = (1.0, 1.0, 0.2)  # Bright yellow
 
     # Background
     BACKGROUND: Tuple[float, float, float] = (0.02, 0.04, 0.08)  # Near-black with blue tint
@@ -65,7 +65,7 @@ class WindowConfig:
     """Window and display settings."""
     WIDTH: int = 1280
     HEIGHT: int = 720
-    TITLE: str = "JARVIS Voxel Editor"
+    TITLE: str = "3D Voxel Editor"
     TARGET_FPS: int = 60
     VSYNC: bool = True
     FULLSCREEN: bool = False
@@ -77,7 +77,7 @@ class CameraConfig:
     FOV: float = 50.0  # Field of view in degrees (slightly wider)
     NEAR_PLANE: float = 0.1
     FAR_PLANE: float = 1000.0
-    # Phase 7: Camera closer to match YouTube (camera.position.z = 20 in YouTube)
+    # Camera closer to match YouTube (camera.position.z = 20 in YouTube)
     # But our scale is different, so we use Z=15 for better visibility
     INITIAL_POSITION: Tuple[float, float, float] = (0.0, 5.0, 15.0)
     LOOK_AT: Tuple[float, float, float] = (0.0, 0.0, 0.0)
@@ -99,11 +99,11 @@ class HandTrackingConfig:
     WEBCAM_INDEX: int = 0
     FLIP_HORIZONTAL: bool = True
 
-    # Phase 5: YouTube-style coordinate mapping formula
+    # YouTube-style coordinate mapping formula
     # Formula: (0.5 - x) * X_SCALE, (0.5 - y) * Y_SCALE
     # This centers the world at screen center and provides intuitive mapping
-    USE_YOUTUBE_MAPPING: bool = True  # Use YouTube-style mapping (Phase 5)
-    # Phase 7: Reduced scale to bring blocks closer to center of view
+    USE_YOUTUBE_MAPPING: bool = True  # Use YouTube-style mapping
+    # Reduced scale to bring blocks closer to center of view
     YOUTUBE_X_SCALE: float = 18.0     # X multiplier: (0.5 - x) * 18 (was 25)
     YOUTUBE_Y_SCALE: float = 12.0     # Y multiplier: (0.5 - y) * 12 (was 18)
     YOUTUBE_Z_SCALE: float = 18.0     # Z multiplier for depth
@@ -129,14 +129,14 @@ class OneEuroFilterConfig:
 @dataclass
 class GestureConfig:
     """Gesture recognition thresholds and timing."""
-    # Pinch detection with hysteresis (Phase 3: enhanced)
+    # Pinch detection with hysteresis
     PINCH_THRESHOLD: float = 40.0  # Distance in pixels for pinch detection
     PINCH_RELEASE_THRESHOLD: float = 60.0  # Hysteresis - higher threshold for release
 
-    # Additional hysteresis thresholds (Phase 3)
+    # Additional hysteresis thresholds
     FINGERS_UP_HYSTERESIS: float = 0.15  # Delay before finger state changes
 
-    # Hold times (seconds) - Phase 8: Definitive gesture timing
+    # Hold times (seconds) - Definitive gesture timing
     PLACE_HOLD_TIME: float = 0.5      # Right pinch -> continuous building
     DELETE_HOLD_TIME: float = 0.5     # Left point + right pinch -> erasing
     GRAB_HOLD_TIME: float = 0.5       # Right fist -> drag structure
@@ -155,13 +155,13 @@ class GestureConfig:
     SWIPE_MIN_DISTANCE: float = 150.0  # Minimum swipe distance in pixels
     SWIPE_MAX_TIME: float = 0.5  # Maximum time for swipe gesture
 
-    # Cooldowns (seconds) - Phase 3: Enhanced cooldown system
+    # Cooldowns (seconds) - Enhanced cooldown system
     ACTION_COOLDOWN: float = 0.3  # General action cooldown
     SCATTER_COOLDOWN: float = 1.0  # Scatter-specific cooldown
-    PLACE_COOLDOWN: float = 0.5   # Cooldown after placing a block (Phase 3)
-    DELETE_COOLDOWN: float = 0.5  # Cooldown after deleting a block (Phase 3)
+    PLACE_COOLDOWN: float = 0.5   # Cooldown after placing a block
+    DELETE_COOLDOWN: float = 0.5  # Cooldown after deleting a block
 
-    # Debounce settings (Phase 3)
+    # Debounce settings
     DEBOUNCE_TIME: float = 0.1  # Minimum time before same gesture can trigger again
     EDGE_TRIGGER_RESET_TIME: float = 0.2  # Time pinch must be released before re-triggering
 
@@ -272,7 +272,7 @@ class HistoryConfig:
 
 @dataclass
 class DebugConfig:
-    """Debug overlay settings (Phase 3)."""
+    """Debug overlay settings."""
     SHOW_DEBUG_OVERLAY: bool = False  # Toggle with D key
     ENABLE_HAND_TRACKER_DIAGNOSTICS: bool = False
     SHOW_GESTURE_STATE: bool = True
@@ -288,7 +288,7 @@ class DebugConfig:
 
 @dataclass
 class ARConfig:
-    """AR overlay settings (Phase 4)."""
+    """AR overlay settings."""
     # AR Mode
     ENABLED: bool = True  # Use webcam as fullscreen background
 
@@ -332,7 +332,7 @@ CONFIG = Config()
 
 if __name__ == "__main__":
     # Print configuration for verification
-    print("JARVIS Voxel Editor Configuration")
+    print("3D Voxel Editor Configuration")
     print("=" * 50)
     print(f"Window: {CONFIG.window.WIDTH}x{CONFIG.window.HEIGHT}")
     print(f"Target FPS: {CONFIG.window.TARGET_FPS}")

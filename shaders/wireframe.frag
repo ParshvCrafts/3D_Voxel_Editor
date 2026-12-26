@@ -4,7 +4,7 @@ in vec3 v_color;
 
 uniform float u_time;
 uniform float u_glow_intensity;
-uniform float u_opacity;  // AR mode opacity (Phase 4)
+uniform float u_opacity;  // AR mode opacity
 
 out vec4 frag_color;
 
@@ -21,7 +21,7 @@ void main() {
     // Boost brightness for edge visibility
     glow_color = min(glow_color * 1.5, vec3(1.0));
 
-    // Apply AR mode opacity (Phase 4)
+    // Apply AR mode opacity
     // Wireframe should be nearly fully opaque for visibility
     float final_opacity = u_opacity > 0.0 ? u_opacity : 1.0;
     
