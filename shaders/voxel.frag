@@ -25,13 +25,13 @@ void main() {
     // Fresnel effect - edges glow brighter
     float fresnel = u_fresnel_bias + (1.0 - u_fresnel_bias) * pow(1.0 - max(dot(view_dir, normal), 0.0), u_fresnel_power);
 
-    // YouTube reference (createFinalCube function):
+    // Finished cube look:
     // - Base color: 0x001122 (very dark blue)
     // - Emissive: bright cyan (0x00f0ff)
     // - emissiveIntensity: 0.4
     // - opacity: 0.8
     
-    // Dark base color (like YouTube's 0x001122)
+    // Dark base color (0x001122)
     vec3 dark_base = vec3(0.0, 0.067, 0.133);
     
     // Emissive glow color (the voxel's assigned color acts as emissive)
@@ -53,8 +53,8 @@ void main() {
     // Apply glow intensity
     final_color *= u_glow_intensity;
 
-    // YouTube uses opacity: 0.8 - much more visible than before
-    // Base alpha is 0.85 (slightly higher than YouTube's 0.8 for better visibility)
+    // High opacity keeps placed blocks easy to see
+    // Base alpha is 0.85 for better visibility
     float alpha = 0.85;
 
     // Apply AR mode opacity

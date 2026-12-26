@@ -38,7 +38,7 @@ class GestureState(Enum):
     ZOOMING = auto()      # Camera zoom with two-hand pinch
     TWO_HAND_PLACING = auto()   # Two-hand coordinated placement
     TWO_HAND_DELETING = auto()  # Two-hand coordinated deletion
-    # YouTube-style continuous building
+    # Continuous building
     CONTINUOUS_BUILDING = auto()  # Continuous voxel placement while pinching
     # Color and disco gestures
     COLOR_TOGGLE = auto()  # Left victory sign - toggle color
@@ -154,15 +154,14 @@ class GestureRecognizer:
         self.color_menu_active = False
         self.selected_color_index = 0
 
-        # YouTube-style continuous building state
-        # Reference: index_advance.html lines 131-135, 302-331
+        # Continuous building state
         self.is_building = False           # Currently in continuous build mode
         self.build_start_pos = None        # Grid position where build started
         self.active_axis = None            # Locked axis ('x', 'y', or None)
         self.sketch_keys: set = set()      # Set of grid positions in current sketch
         self.last_grid_pos = None          # Last grid position to avoid duplicates
 
-        # Color toggle and disco mode (YouTube reference)
+        # Color toggle and disco mode
         # Victory sign: index + middle extended, ring + pinky curled
         self.left_victory_was_active = False   # Edge detection for left victory
         self.right_victory_was_active = False  # Edge detection for right victory
@@ -233,7 +232,6 @@ class GestureRecognizer:
         Check if hand is showing victory sign.
         
         Victory sign: index + middle extended, ring + pinky curled
-        YouTube reference: index_advance.html lines 205, 272
         """
         # fingers = [thumb, index, middle, ring, pinky]
         # Victory: index(1) and middle(1) extended, ring(0) and pinky(0) curled
@@ -243,8 +241,6 @@ class GestureRecognizer:
     def _is_palm_open(self, fingers: List[int]) -> bool:
         """
         Check if hand is showing open palm (all fingers extended).
-        
-        YouTube reference: index_advance.html lines 166-167, 200, 270
         """
         # All 4 main fingers extended (thumb can vary)
         return (fingers[1] == 1 and fingers[2] == 1 and 
@@ -254,7 +250,7 @@ class GestureRecognizer:
         """
         Check if hand is making a fist (all fingers curled including thumb).
         
-        YouTube reference: Used for grab/move gesture.
+        Used for grab/move gesture.
         """
         # All 5 fingers curled (including thumb)
         return sum(fingers) == 0
@@ -693,9 +689,9 @@ class GestureRecognizer:
         return None
 
     def _handle_placing_state(self, hand: Optional[Hand3D], current_time: float) -> Optional[GestureEvent]:
-        """Handle the PLACING state - YouTube-style with continuous building.
+        """Handle the PLACING state with continuous building.
         
-        YouTube reference (index_advance.html lines 302-331):
+        How it works:
         1. Initial hold (buildTimer < INTENT_HOLD): Show progress circle
         2. Once timer complete: Enter continuous build mode
         3. While pinching: Continuously add voxels as hand moves
@@ -747,7 +743,7 @@ class GestureRecognizer:
             # Continuous building - add voxel at current position
             current_pos = hand.index_tip_world
             
-            # YouTube-style axis locking (lines 311-317)
+            # Axis locking
             if self.build_start_pos and not self.active_axis:
                 dx = abs(current_pos[0] - self.build_start_pos[0])
                 dy = abs(current_pos[1] - self.build_start_pos[1])

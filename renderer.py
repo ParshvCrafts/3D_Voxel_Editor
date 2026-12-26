@@ -343,7 +343,7 @@ class Renderer:
         """Update instance buffer with current voxel data.
         
         Group transform (grab/rotate) is now applied via model matrix
-        in the shader, NOT by modifying instance data. This is the YouTube approach.
+        in the shader, NOT by modifying instance data.
         """
         voxels = list(voxel_engine.voxels.values())
         count = min(len(voxels), self.max_instances)

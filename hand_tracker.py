@@ -152,7 +152,7 @@ class HandTracker3D:
         # Pinch state with hysteresis
         self.pinch_state: Dict[str, bool] = {"Left": False, "Right": False}
 
-        # YouTube-style simple exponential smoothing storage
+        # Simple exponential smoothing storage
         # Replaces One Euro Filter for simpler, more predictable smoothing
         self.smoothed_positions: Dict[str, Dict[str, Tuple[float, float, float]]] = {
             "Left": {},
@@ -191,7 +191,7 @@ class HandTracker3D:
         # hand_type "Left" is the hand people see on the RIGHT of the mirrored display.
         # The gesture code uses MediaPipe's names; the on-screen help uses what people see.
         # CRITICAL FIX: Do NOT flip before MediaPipe processing!
-        # YouTube approach: MediaPipe processes RAW frame, display is mirrored via shader only.
+        # MediaPipe processes RAW frame, display is mirrored via shader only.
         # This ensures coordinates align correctly with mirrored display.
         # The shader's u_mirror_x handles the visual mirroring.
 
@@ -218,7 +218,7 @@ class HandTracker3D:
                 self.hands_data.append(hand_3d)
 
         # CRITICAL FIX: Mirror frame AFTER MediaPipe processing but BEFORE drawing HUD
-        # This matches YouTube's approach:
+        # Mapping approach:
         # - MediaPipe sees raw frame (correct hand detection)
         # - Display shows mirrored frame (natural mirror view)
         # - HUD is drawn on mirrored frame (text readable, skeleton aligns)
@@ -245,13 +245,13 @@ class HandTracker3D:
         if self.enable_diagnostics and self._debug_frame_count % 60 == 1:
             raw_x = index_lm.x
             screen_x = int(raw_x * self.img_width)
-            world_x = (0.5 - raw_x) * cfg.YOUTUBE_X_SCALE
+            world_x = (0.5 - raw_x) * cfg.MAP_X_SCALE
             mirror_screen_x = self.img_width - screen_x
             print(f"[DIAG] Hand: {hand_type}")
             print(f"[DIAG]   Raw MediaPipe X: {raw_x:.3f} (0=left, 1=right of RAW image)")
             print(f"[DIAG]   Screen X (raw): {screen_x} px")
             print(f"[DIAG]   Screen X (mirrored): {mirror_screen_x} px")
-            print(f"[DIAG]   World X: {world_x:.2f} (formula: (0.5 - {raw_x:.3f}) * {cfg.YOUTUBE_X_SCALE})")
+            print(f"[DIAG]   World X: {world_x:.2f} (formula: (0.5 - {raw_x:.3f}) * {cfg.MAP_X_SCALE})")
 
         # Extract all landmarks with 3D coordinates
         screen_coords = []
@@ -264,13 +264,13 @@ class HandTracker3D:
             screen_coords.append((x_px, y_px))
 
             # Map to world coordinates
-            # Use YouTube-style mapping formula for better hand-cursor alignment
-            if cfg.USE_YOUTUBE_MAPPING:
-                # YouTube formula: (0.5 - x) * scale, (0.5 - y) * scale
+            # Map straight to world space so the cursor lines up with the hand
+            if cfg.USE_SIMPLE_MAPPING:
+                # Formula: (0.5 - x) * scale, (0.5 - y) * scale
                 # This centers world origin at screen center
-                world_x = (0.5 - lm.x) * cfg.YOUTUBE_X_SCALE
-                world_y = (0.5 - lm.y) * cfg.YOUTUBE_Y_SCALE
-                # CRITICAL FIX: YouTube uses gz = 0 ALWAYS for 2D placement
+                world_x = (0.5 - lm.x) * cfg.MAP_X_SCALE
+                world_y = (0.5 - lm.y) * cfg.MAP_Y_SCALE
+                # CRITICAL FIX: gz = 0 ALWAYS for 2D placement
                 # All blocks are placed on the same Z plane
                 # The 3D structure can be rotated for viewing, but placement is 2D
                 world_z = 0.0  # Always 0 for 2D placement
@@ -298,7 +298,7 @@ class HandTracker3D:
         estimated_z = (depth_ratio - 1.0) * cfg.DEPTH_SCALE_FACTOR
 
         # CRITICAL FIX: Keep world_z = 0 for all landmarks (2D placement)
-        # YouTube approach: gz = 0 always - no Z depth variation
+        # gz = 0 always - no Z depth variation
         # The voxel structure can be rotated in 3D for viewing, but placement is strictly 2D
         for lm in hand.landmarks.values():
             lm.world_z = 0.0  # Always 0 for 2D placement
@@ -312,14 +312,14 @@ class HandTracker3D:
         center_y = sum(lm.world_y for lm in hand.landmarks.values()) / 21
         center_z = 0.0  # Always 0 for 2D placement
 
-        # Apply YouTube-style simple exponential smoothing
-        # YouTube reference (index_advance.html lines 106-110):
+        # Apply simple exponential smoothing
+        # How it works:
         # smoothedLandmarks[label][i].x += (p.x - smoothedLandmarks[label][i].x) * 0.45;
         # smoothedLandmarks[label][i].y += (p.y - smoothedLandmarks[label][i].y) * 0.45;
         # smoothedLandmarks[label][i].z += (p.z - smoothedLandmarks[label][i].z) * 0.1;
         smoothing = self.smoothed_positions[hand_type]
         
-        # Smoothing factors from YouTube
+        # Smoothing factors
         SMOOTH_XY = 0.45  # Responsive for X/Y
         SMOOTH_Z = 0.1    # More stable for Z
         

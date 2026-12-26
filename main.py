@@ -73,7 +73,7 @@ class VoxelEditorApp:
         # Initialize webcam
         print("Initializing webcam...")
         self.cap = cv2.VideoCapture(CONFIG.hand_tracking.WEBCAM_INDEX)
-        # Request higher resolution (YouTube uses 1280x720)
+        # Request higher resolution (1280x720)
         self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, CONFIG.hand_tracking.WEBCAM_WIDTH)
         self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, CONFIG.hand_tracking.WEBCAM_HEIGHT)
         
@@ -104,7 +104,7 @@ class VoxelEditorApp:
         # Connect voxel engine to gesture recognizer for direct delete
         self.gesture_recognizer.set_voxel_engine(self.voxel_engine)
 
-        # DISABLED: Demo scene - start with empty canvas like YouTube reference
+        # DISABLED: Demo scene - start with an empty canvas
         # self._create_demo_scene()
 
         # Initialize renderer
@@ -380,7 +380,7 @@ class VoxelEditorApp:
                 self.voxel_engine.select_in_box(min_pos, max_pos)
                 print(f"Selected {self.voxel_engine.get_selected_count()} voxels")
 
-        # YouTube-style continuous building
+        # Continuous building
         elif event.gesture_type == GestureState.CONTINUOUS_BUILDING:
             extra = event.extra_data
             if extra.get('commit', False):
@@ -711,7 +711,7 @@ class VoxelEditorApp:
                 self.voxel_engine.restore()
                 print("Restoring voxels...")
 
-        # YouTube-style restore (T key)
+        # Restore (T key)
         elif key == K_t:
             if self.voxel_engine.scatter_state in ("scattered", "gravity_burst"):
                 self.voxel_engine.restore()
@@ -903,7 +903,7 @@ class VoxelEditorApp:
     def _draw_loading_circle_cv(self, frame, hands, progress: float, state: GestureState):
         """Draw holographic HUD progress circle.
 
-        Matches YouTube reference implementation with:
+        Draws the hand overlay with:
         - Progress arc starting from top (-90 degrees)
         - Dashed inner circle
         - State label
@@ -962,7 +962,7 @@ class VoxelEditorApp:
         cv2.ellipse(frame, (center_x, center_y), (outer_radius, outer_radius),
                    0, start_angle, end_angle, color, thickness)
 
-        # Draw dashed inner circle (YouTube reference uses setLineDash([3, 5]))
+        # Draw dashed inner circle (3 on, 5 off)
         # OpenCV doesn't have native dashed lines, so we draw segmented arcs
         num_dashes = 24
         dash_angle = 360 / num_dashes

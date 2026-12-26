@@ -236,7 +236,7 @@ class UIRenderer:
     def _create_wireframe_cube(self):
         """Create wireframe cube geometry for ghost block preview.
         
-        YouTube reference: THREE.BoxGeometry with wireframe: true
+        Wireframe box
         Creates 12 edges of a unit cube centered at origin.
         """
         # 8 vertices of a unit cube centered at origin
@@ -431,12 +431,12 @@ class UIRenderer:
             return (x, y, -z)
         return position
 
-    # ============ YouTube-style Sketch Visualization ============
+    # ============ Sketch Visualization ============
     
     def add_sketch_voxel(self, position: Tuple[float, float, float], color: Tuple[float, float, float]):
         """Add a voxel to the sketch preview (wireframe visualization).
         
-        YouTube reference: addSketchVoxel() creates wireframe preview cubes
+        Wireframe cubes preview the line being drawn
         that are committed to solid voxels when pinch is released.
         """
         # Store sketch voxel for rendering
@@ -676,9 +676,9 @@ class UIRenderer:
         self.cursor_vao.render(moderngl.TRIANGLES)
 
     def render_ghost_block(self, view: Matrix44, projection: Matrix44):
-        """Render the ghost preview block as WIREFRAME cube (YouTube style).
+        """Render the ghost preview block as WIREFRAME cube.
         
-        YouTube reference: THREE.BoxGeometry with wireframe: true, opacity: 0.5
+        Wireframe box at 0.5 opacity
         Renders 12 edges of a cube for clear visibility.
         """
         if not self.ghost_block_visible or self.ghost_block_position is None:

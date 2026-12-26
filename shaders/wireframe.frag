@@ -9,7 +9,7 @@ uniform float u_opacity;  // AR mode opacity
 out vec4 frag_color;
 
 void main() {
-    // YouTube reference: Edge lines are bright and fully opaque
+    // Edge lines are bright and fully opaque
     // LineBasicMaterial({ color: 0x00f0ff }) - no transparency
     
     // Subtle pulsing glow effect

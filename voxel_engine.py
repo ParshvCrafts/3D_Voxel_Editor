@@ -90,7 +90,7 @@ class VoxelEngine:
         self.scatter_state = "normal"  # "normal", "scattered", "recombining", "gravity_burst", "restoring"
         self.recombine_start_time = 0.0
 
-        # YouTube-style restore mode
+        # Restore mode
         self.restore_mode = False  # Use smooth lerp-based restore
 
         # Color cycling and disco mode
@@ -103,7 +103,7 @@ class VoxelEngine:
         # Physics config
         self.physics_cfg = CONFIG.physics
         
-        # Group transform for grab/rotate (matches YouTube approach)
+        # Group transform for grab/rotate (keeps edits to one matrix)
         # Instead of moving individual voxels, we move the entire group
         self.group_offset = (0.0, 0.0, 0.0)  # Translation offset from grab
         self.group_rotation = 0.0  # Y-axis rotation in radians
@@ -543,7 +543,7 @@ class VoxelEngine:
     def get_model_matrix(self) -> np.ndarray:
         """Create a 4x4 model matrix from group offset and rotation.
         
-        YouTube approach: Apply group transform as a model matrix in shader.
+        Apply the group transform as a model matrix in shader.
         This avoids rebuilding instance buffers on every frame during grab/rotate.
         
         Returns:
@@ -816,9 +816,7 @@ class VoxelEngine:
             voxel.velocity = (0.0, 0.0, 0.0)
 
     def gravity_burst(self):
-        """YouTube-style gravity burst - explode upward then fall.
-
-        YouTube reference: initiateGravityFall()
+        """Gravity burst - explode upward then fall.
         - Random X/Z velocity (-1.5 to 1.5)
         - Upward Y velocity (4 to 12)
         - Gravity pulls down
@@ -832,7 +830,7 @@ class VoxelEngine:
             # Save original position
             voxel.original_position = voxel.position
 
-            # YouTube-style random upward burst
+            # Random upward burst
             voxel.velocity = (
                 (np.random.random() - 0.5) * 3.0,    # Random X (-1.5 to 1.5)
                 np.random.random() * 8.0 + 4.0,       # Upward Y (4 to 12)
@@ -849,9 +847,9 @@ class VoxelEngine:
             voxel.state = VoxelState.DYNAMIC
 
     def restore(self):
-        """YouTube-style smooth restore - lerp back to origin.
+        """Smooth restore - lerp back to origin.
 
-        YouTube reference: v.position.lerp(v.origin, 0.1)
+        Each frame: position += (origin - position) * 0.1
         Smooth 10% per frame movement toward original position.
         """
         if self.scatter_state not in ("scattered", "gravity_burst"):
@@ -865,7 +863,7 @@ class VoxelEngine:
             voxel.velocity = (0.0, 0.0, 0.0)
 
     def cycle_colors(self):
-        """Cycle through color palette (YouTube peace sign feature)."""
+        """Cycle through color palette (peace sign)."""
         palette = CONFIG.colors.get_palette()
         self.color_cycle_index = (self.color_cycle_index + 1) % len(palette)
         self.current_color = palette[self.color_cycle_index]
@@ -998,7 +996,7 @@ class VoxelEngine:
             self.scatter_state = "normal"
 
     def _update_gravity_burst_physics(self, delta_time: float):
-        """Update gravity burst physics (YouTube-style)."""
+        """Update gravity burst physics."""
         cfg = self.physics_cfg
 
         for voxel in self.voxels.values():
@@ -1045,12 +1043,12 @@ class VoxelEngine:
                 )
 
     def _update_restore_animation(self, delta_time: float):
-        """YouTube-style smooth restore using lerp.
+        """Smooth restore using lerp.
 
-        YouTube reference: v.position.lerp(v.origin, 0.1)
+        Each frame: position += (origin - position) * 0.1
         Each frame moves 10% closer to origin.
         """
-        lerp_factor = 0.1  # 10% per frame (YouTube default)
+        lerp_factor = 0.1  # 10% per frame
         threshold = 0.05   # Distance threshold to snap to origin
         all_complete = True
 
@@ -1064,7 +1062,7 @@ class VoxelEngine:
             if dist > threshold:
                 all_complete = False
 
-                # Lerp toward origin (YouTube style)
+                # Lerp toward origin
                 voxel.position = (
                     voxel.position[0] + (voxel.original_position[0] - voxel.position[0]) * lerp_factor,
                     voxel.position[1] + (voxel.original_position[1] - voxel.position[1]) * lerp_factor,

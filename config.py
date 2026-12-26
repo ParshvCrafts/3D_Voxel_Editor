@@ -77,7 +77,7 @@ class CameraConfig:
     FOV: float = 50.0  # Field of view in degrees (slightly wider)
     NEAR_PLANE: float = 0.1
     FAR_PLANE: float = 1000.0
-    # Camera closer to match YouTube (camera.position.z = 20 in YouTube)
+    # Camera closer to fill the view with the build area
     # But our scale is different, so we use Z=15 for better visibility
     INITIAL_POSITION: Tuple[float, float, float] = (0.0, 5.0, 15.0)
     LOOK_AT: Tuple[float, float, float] = (0.0, 0.0, 0.0)
@@ -99,14 +99,14 @@ class HandTrackingConfig:
     WEBCAM_INDEX: int = 0
     FLIP_HORIZONTAL: bool = True
 
-    # YouTube-style coordinate mapping formula
+    # Coordinate mapping formula
     # Formula: (0.5 - x) * X_SCALE, (0.5 - y) * Y_SCALE
     # This centers the world at screen center and provides intuitive mapping
-    USE_YOUTUBE_MAPPING: bool = True  # Use YouTube-style mapping
+    USE_SIMPLE_MAPPING: bool = True  # Map (0.5 - x) * scale straight to world space
     # Reduced scale to bring blocks closer to center of view
-    YOUTUBE_X_SCALE: float = 18.0     # X multiplier: (0.5 - x) * 18 (was 25)
-    YOUTUBE_Y_SCALE: float = 12.0     # Y multiplier: (0.5 - y) * 12 (was 18)
-    YOUTUBE_Z_SCALE: float = 18.0     # Z multiplier for depth
+    MAP_X_SCALE: float = 18.0     # X multiplier: (0.5 - x) * 18 (was 25)
+    MAP_Y_SCALE: float = 12.0     # Y multiplier: (0.5 - y) * 12 (was 18)
+    MAP_Z_SCALE: float = 18.0     # Z multiplier for depth
 
     # Legacy coordinate mapping (normalized -> world space)
     WORLD_BOUNDS_X: Tuple[float, float] = (-15.0, 15.0)
